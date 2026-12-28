@@ -21,8 +21,13 @@ struct HomeAssistantModelTests {
         #expect(entities[0].attributes["brightness"]?.display == "200")
         #expect(entities[1].stateText == "85 %")
         #expect(entities[1].deviceClass == "battery")
-        #expect(entities[2].primaryService?.service == "close_cover")
+        #expect(entities[2].primaryService?.domain == "cover")
+        #expect(entities[2].primaryService?.service == "toggle")
+        // Raycast parity: a light toggles through its own domain, never homeassistant.toggle.
+        #expect(entities[0].primaryService?.domain == "light")
         #expect(entities[0].primaryService?.service == "toggle")
+        #expect(entities[0].powerDomain == "light")
+        #expect(entities[2].powerDomain == nil)
     }
 
     @Test func filtersByDomainAndDeviceClass() {

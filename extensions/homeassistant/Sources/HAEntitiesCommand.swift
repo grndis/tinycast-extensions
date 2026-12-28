@@ -329,11 +329,11 @@ actor HAEntitiesCommand: Command {
                         shortcut: .init(key: "return", modifiers: [])),
                     at: 0)
             }
-            if entity.supportsPowerToggle {
+            if let powerDomain = entity.powerDomain {
                 actions.append(
-                    .init(id: "svc:homeassistant:turn_on:\(id)", title: "Turn On", image: .symbol("sun.max")))
+                    .init(id: "svc:\(powerDomain):turn_on:\(id)", title: "Turn On", image: .symbol("sun.max")))
                 actions.append(
-                    .init(id: "svc:homeassistant:turn_off:\(id)", title: "Turn Off", image: .symbol("moon")))
+                    .init(id: "svc:\(powerDomain):turn_off:\(id)", title: "Turn Off", image: .symbol("moon")))
             }
             switch entity.domain {
             case "cover":
@@ -399,7 +399,6 @@ actor HAEntitiesCommand: Command {
 
     func handle(_ input: ExtensionWire.Input, on host: Host) async {
         guard case .action(let action) = input else { return }
-        HAProbe.log("list handle action=\(action) flavor=\(screen.flavor)")
         if action == "reload" {
             return await show(on: host)
         }

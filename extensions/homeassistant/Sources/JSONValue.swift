@@ -105,30 +105,33 @@ struct HAEntity: Codable, Sendable, Equatable, Identifiable {
 }
 
 extension HAEntity {
-    /// Whether the entity supports `turn_on`/`turn_off`/`toggle`-style services.
+    /// Whether the entity has `turn_on`/`turn_off` in its own domain, as the Raycast extension shows them.
     var supportsPowerToggle: Bool {
+        powerDomain != nil
+    }
+
+    /// Raycast calls the entity's own domain service (`light.toggle`, `switch.toggle`, …), never
+    /// `homeassistant.toggle`: that one expands group entities into their members, so toggling a
+    /// room group switched every light in it.
+    var powerDomain: String? {
         switch domain {
-        case "light", "switch", "fan", "input_boolean", "automation", "humidifier", "siren",
-            "input_button":
-            true
-        default:
-            false
+        case "light", "switch", "fan", "input_boolean", "automation", "humidifier", "siren": domain
+        default: nil
         }
     }
 
     var primaryService: (domain: String, service: String)? {
+        if let powerDomain { return (powerDomain, "toggle") }
         switch domain {
-        case "light", "switch", "fan", "input_boolean", "humidifier", "siren": ("homeassistant", "toggle")
-        case "automation": (domain, "toggle")
-        case "cover": (domain, isOn ? "close_cover" : "open_cover")
-        case "script": ("script", "turn_on")
-        case "scene": ("scene", "turn_on")
-        case "button", "input_button": (domain, "press")
-        case "media_player": ("media_player", "media_play_pause")
-        case "lock": ("lock", isOn ? "unlock" : "lock")
-        case "vacuum": ("vacuum", isOn ? "stop" : "start")
-        case "climate": ("climate", "turn_on")
-        default: nil
+        case "cover": return (domain, "toggle")
+        case "script": return ("script", "turn_on")
+        case "scene": return ("scene", "turn_on")
+        case "button", "input_button": return (domain, "press")
+        case "media_player": return ("media_player", "media_play_pause")
+        case "lock": return ("lock", isOn ? "unlock" : "lock")
+        case "vacuum": return ("vacuum", isOn ? "stop" : "start")
+        case "climate": return ("climate", "turn_on")
+        default: return nil
         }
     }
 }

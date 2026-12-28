@@ -20,20 +20,6 @@ enum HAError: LocalizedError {
     }
 }
 
-/// Temporary probe: what the running extension actually receives and sends.
-enum HAProbe {
-    static func log(_ line: String) {
-        let text = "\(Date().timeIntervalSince1970) \(line)\n"
-        if let handle = FileHandle(forWritingAtPath: "/tmp/ha-ext.log") {
-            handle.seekToEndOfFile()
-            handle.write(Data(text.utf8))
-            try? handle.close()
-        } else {
-            try? text.write(toFile: "/tmp/ha-ext.log", atomically: true, encoding: .utf8)
-        }
-    }
-}
-
 struct HAConfig: Sendable {
     let baseURLs: [URL]
     let token: String
@@ -178,7 +164,6 @@ final class HomeAssistantClient: @unchecked Sendable {
         guard parts.count == 2 else { throw HAError.invalidURL(service) }
         var payload = data
         if let entityID { payload["entity_id"] = entityID }
-        HAProbe.log("callService \(service) entity=\(entityID ?? "nil") payload=\(payload)")
         _ = try await request(path: "/api/services/\(parts[0])/\(parts[1])", method: "POST", body: payload)
     }
 

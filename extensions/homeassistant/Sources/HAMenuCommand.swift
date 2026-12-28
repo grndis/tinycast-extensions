@@ -48,7 +48,6 @@ actor HAMenuCommand: Command {
     }
 
     private func perform(_ action: String, on client: HomeAssistantClient) async throws {
-        HAProbe.log("menu handle action=\(action)")
         let parts = action.split(separator: ":", maxSplits: 3).map(String.init)
         switch parts.first {
         case "svc":
@@ -85,7 +84,7 @@ actor HAMenuCommand: Command {
                             ? [.label("No lights")]
                             : lights.map { entity in
                                 .action(
-                                    id: "svc:homeassistant:toggle:\(entity.entityID)",
+                                    id: "svc:light:toggle:\(entity.entityID)",
                                     title: entity.friendlyName, subtitle: entity.state,
                                     isChecked: entity.isOn)
                             })
@@ -248,9 +247,7 @@ actor HAMenuCommand: Command {
                             ? [.label("Set Included Entities in the command preferences")]
                             : selected.map { entity in
                                 .action(
-                                    id: entity.supportsPowerToggle || entity.domain == "cover"
-                                        ? "svc:homeassistant:toggle:\(entity.entityID)"
-                                        : "svc:homeassistant:toggle:\(entity.entityID)",
+                                    id: "svc:\(entity.primaryService?.domain ?? "homeassistant"):\(entity.primaryService?.service ?? "toggle"):\(entity.entityID)",
                                     title: entity.friendlyName, subtitle: entity.stateText,
                                     isChecked: entity.isOn)
                             })
@@ -270,10 +267,14 @@ actor HAMenuCommand: Command {
                     .init(items: [
                         .label(entity.friendlyName, subtitle: entity.stateText),
                         .action(
-                            id: "svc:homeassistant:toggle:\(entity.entityID)", title: "Toggle",
-                            isChecked: entity.isOn),
-                        .action(id: "svc:homeassistant:turn_on:\(entity.entityID)", title: "Turn On"),
-                        .action(id: "svc:homeassistant:turn_off:\(entity.entityID)", title: "Turn Off"),
+                            id: "svc:\(entity.primaryService?.domain ?? "homeassistant"):toggle:\(entity.entityID)",
+                            title: "Toggle", isChecked: entity.isOn),
+                        .action(
+                            id: "svc:\(entity.powerDomain ?? "homeassistant"):turn_on:\(entity.entityID)",
+                            title: "Turn On"),
+                        .action(
+                            id: "svc:\(entity.powerDomain ?? "homeassistant"):turn_off:\(entity.entityID)",
+                            title: "Turn Off"),
                     ])
                 ])
         }
