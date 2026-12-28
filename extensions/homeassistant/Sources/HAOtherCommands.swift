@@ -140,7 +140,6 @@ actor ServicesCommand: Command {
         let service = String(action.dropFirst(5))
         do {
             try await client.callService(service)
-            await host.showHUD("Called \(service)")
         } catch {
             await host.showHUD(explain(error))
         }

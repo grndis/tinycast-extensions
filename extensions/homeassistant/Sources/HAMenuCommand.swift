@@ -25,7 +25,7 @@ actor HAMenuCommand: Command {
             return host.render(.menuBar(.init(title: "HA", sections: [.init(items: [.label("Configure Home Assistant")])])))
         }
         do {
-            let entities = try await client.states()
+            let entities = try await client.visibleStates()
             host.render(.menuBar(menu(with: entities)))
         } catch {
             host.render(

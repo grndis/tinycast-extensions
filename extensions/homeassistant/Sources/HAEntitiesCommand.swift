@@ -112,7 +112,7 @@ actor HAEntitiesCommand: Command {
         isLoading = true
         host.render(list())
         do {
-            entities = try await client.states()
+            entities = try await client.visibleStates()
             store = HAStoreFile.load(start.dataFolder)
             loadError = nil
         } catch {
@@ -450,13 +450,11 @@ actor HAEntitiesCommand: Command {
                 let entityID = parts[3]
                 if screen.flavor == .climate || entityID.isEmpty {
                     try await client.callService("\(parts[1]).\(parts[2])", entityID: entityID.isEmpty ? nil : entityID)
-                    await host.showHUD("Called \(parts[1]).\(parts[2])")
                     return
                 }
                 try await client.callService("\(parts[1]).\(parts[2])", entityID: entityID)
-                entities = try await client.states()
+                entities = try await client.visibleStates()
                 host.render(list())
-                await host.showHUD("Called \(parts[1]).\(parts[2])")
             default:
                 break
             }

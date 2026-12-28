@@ -81,3 +81,30 @@ extension HAScreen.Filter {
         return ""
     }
 }
+
+@Suite struct HomeAssistantVisibilityTests {
+    private let states: [HAEntity] = [
+        HAEntity(entityID: "light.visible", state: "on", attributes: [:], lastChanged: nil),
+        HAEntity(entityID: "light.hidden", state: "on", attributes: [:], lastChanged: nil),
+        HAEntity(entityID: "light.disabled", state: "unavailable", attributes: [:], lastChanged: nil),
+    ]
+
+    private let registry = Data(
+        """
+        [
+          {"entity_id": "light.visible", "hidden_by": null, "disabled_by": null},
+          {"entity_id": "light.hidden", "hidden_by": "user", "disabled_by": null},
+          {"entity_id": "light.disabled", "hidden_by": null, "disabled_by": "integration"}
+        ]
+        """.utf8)
+
+    @Test func keepsOnlyUserVisibleEntities() {
+        let visible = HomeAssistantClient.visible(states, registry: registry)
+        #expect(visible.map(\.entityID) == ["light.visible"])
+    }
+
+    @Test func keepsEverythingWhenRegistryIsUnavailable() {
+        #expect(HomeAssistantClient.visible(states, registry: nil).count == 3)
+        #expect(HomeAssistantClient.visible(states, registry: Data("nope".utf8)).count == 3)
+    }
+}

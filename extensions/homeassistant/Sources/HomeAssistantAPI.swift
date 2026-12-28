@@ -159,6 +159,35 @@ final class HomeAssistantClient: @unchecked Sendable {
         }
     }
 
+    private struct RegistryEntry: Decodable {
+        let entityID: String
+        let hiddenBy: String?
+        let disabledBy: String?
+
+        enum CodingKeys: String, CodingKey {
+            case entityID = "entity_id"
+            case hiddenBy = "hidden_by"
+            case disabledBy = "disabled_by"
+        }
+    }
+
+    /// Raycast keeps only entities the user has not hidden or disabled in Home Assistant
+    /// (`config/entity_registry/list` → `hidden_by` / `disabled_by`). When the registry cannot be
+    /// read every state stays visible.
+    func visibleStates() async throws -> [HAEntity] {
+        Self.visible(try await states(), registry: try? await request(path: "/api/config/entity_registry/list"))
+    }
+
+    static func visible(_ states: [HAEntity], registry: Data?) -> [HAEntity] {
+        guard let registry, let entries = try? JSONDecoder().decode([RegistryEntry].self, from: registry) else {
+            return states
+        }
+        let hidden = Set(
+            entries.filter { $0.hiddenBy != nil || $0.disabledBy != nil }.map(\.entityID))
+        return states.filter { !hidden.contains($0.entityID) }
+    }
+
+
     func callService(_ service: String, entityID: String? = nil, data: [String: Any] = [:]) async throws {
         let parts = service.split(separator: ".", maxSplits: 1).map(String.init)
         guard parts.count == 2 else { throw HAError.invalidURL(service) }
