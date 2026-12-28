@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schema/extension.schema.json",
+  "id": "kill-process",
+  "name": "Kill Process",
+  "version": "0.1.0",
+  "description": "List running processes by CPU or memory and kill them.",
+  "author": { "name": "Roland Leth", "github": "rolandleth" },
+  "categories": ["system"],
+  "icon": "assets/icon.png",
+  "permissions": ["process-control"],
+  "preferences": [
+    {
+      "name": "refresh-duration",
+      "title": "Refresh interval (seconds)",
+      "type": "text",
+      "default": "3",
+      "description": "How often the process list refreshes while it is open."
+    },
+    {
+      "name": "show-pid",
+      "title": "Show PID",
+      "type": "checkbox",
+      "default": false
+    },
+    {
+      "name": "show-path",
+      "title": "Show path",
+      "type": "checkbox",
+      "default": false
+    },
+    {
+      "name": "skip-confirmation",
+      "title": "Skip confirmation",
+      "type": "checkbox",
+      "default": false
+    },
+    {
+      "name": "close-after-kill",
+      "title": "Close palette after kill",
+      "type": "checkbox",
+      "default": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "index",
+      "title": "Kill Process",
+      "mode": "view",
+      "subtitle": "CPU or memory, then kill",
+      "keywords": ["process", "kill", "task", "pid"]
+    }
+  ]
+}

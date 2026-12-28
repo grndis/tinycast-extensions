@@ -1,0 +1,451 @@
+{
+  "$schema": "../../schema/extension.schema.json",
+  "id": "homeassistant",
+  "name": "Home Assistant",
+  "version": "0.1.0",
+  "description": "Control Home Assistant entities, services and dashboards.",
+  "author": {
+    "name": "tonka3000",
+    "github": "tonka3000"
+  },
+  "categories": [
+    "productivity",
+    "system"
+  ],
+  "icon": "assets/icon.png",
+  "permissions": [
+    "network"
+  ],
+  "preferences": [
+    {
+      "name": "instance",
+      "title": "Instance",
+      "type": "text",
+      "required": true,
+      "description": "Home Assistant URL, such as http://homeassistant.local:8123"
+    },
+    {
+      "name": "instance-internal",
+      "title": "Internal Instance",
+      "type": "text",
+      "description": "URL used on the home network when the main instance is unreachable."
+    },
+    {
+      "name": "home-ssids",
+      "title": "Home SSIDs",
+      "type": "text",
+      "description": "Comma separated Wi-Fi names for the internal instance."
+    },
+    {
+      "name": "use-ping",
+      "title": "Use Ping",
+      "type": "checkbox",
+      "default": false,
+      "description": "Check reachability with ping before using the internal instance."
+    },
+    {
+      "name": "token",
+      "title": "Long-Lived Access Token",
+      "type": "secret",
+      "required": true,
+      "description": "Create one in Home Assistant under Profile, Security."
+    },
+    {
+      "name": "ignore-certs",
+      "title": "Ignore TLS Certificates",
+      "type": "checkbox",
+      "default": false,
+      "description": "Accept self-signed certificates."
+    },
+    {
+      "name": "custom-headers",
+      "title": "Custom Headers",
+      "type": "secret",
+      "description": "Extra HTTP headers, as a JSON object or Key: Value lines."
+    },
+    {
+      "name": "show-entity-id",
+      "title": "Show Entity ID",
+      "type": "checkbox",
+      "default": false
+    },
+    {
+      "name": "camera-refresh-interval",
+      "title": "Camera Refresh Interval (seconds)",
+      "type": "text",
+      "default": "10"
+    },
+    {
+      "name": "preferred-app",
+      "title": "Preferred App",
+      "type": "application",
+      "description": "App used to open links when set."
+    }
+  ],
+  "commands": [
+    {
+      "name": "index",
+      "title": "All Entities",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant entities"
+    },
+    {
+      "name": "entity-settings",
+      "title": "Entity Settings",
+      "mode": "view",
+      "subtitle": "Manage hidden entities and custom display names"
+    },
+    {
+      "name": "customentities",
+      "title": "Custom Entities",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant custom entities"
+    },
+    {
+      "name": "covers",
+      "title": "Covers",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant covers"
+    },
+    {
+      "name": "fans",
+      "title": "Fans",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant fans"
+    },
+    {
+      "name": "lights",
+      "title": "Lights",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant lights"
+    },
+    {
+      "name": "persons",
+      "title": "Persons",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant persons"
+    },
+    {
+      "name": "sensors",
+      "title": "Sensors",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant sensors"
+    },
+    {
+      "name": "binarysensors",
+      "title": "Binary Sensors",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant binary sensors"
+    },
+    {
+      "name": "mediaplayers",
+      "title": "Media Players",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant mediaplayers"
+    },
+    {
+      "name": "automations",
+      "title": "Automations",
+      "mode": "view",
+      "subtitle": "Home Assistant automations"
+    },
+    {
+      "name": "dashboard",
+      "title": "Dashboard",
+      "mode": "no-view",
+      "subtitle": "Open Home Assistant dashboard"
+    },
+    {
+      "name": "climate",
+      "title": "Climate",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant climate entities"
+    },
+    {
+      "name": "acmenu",
+      "title": "Toggle AC Menu in Menu Bar",
+      "mode": "menu-bar",
+      "subtitle": "Control Home Assistant air conditioners from the menu bar"
+    },
+    {
+      "name": "toggle-ac-menu",
+      "title": "Toggle AC Menu",
+      "mode": "no-view",
+      "subtitle": "Show or hide the air conditioner menu bar item"
+    },
+    {
+      "name": "attributes",
+      "title": "All Entities with Attributes",
+      "mode": "view",
+      "subtitle": "Query Home Assistant entity attributes"
+    },
+    {
+      "name": "batteries",
+      "title": "Batteries",
+      "mode": "view",
+      "subtitle": "Query Batteries"
+    },
+    {
+      "name": "motions",
+      "title": "Motions",
+      "mode": "view",
+      "subtitle": "Query Motion Sensors"
+    },
+    {
+      "name": "vacuums",
+      "title": "Vacuum Cleaners",
+      "mode": "view",
+      "subtitle": "Query Vacuum Cleaners"
+    },
+    {
+      "name": "cameras",
+      "title": "Cameras",
+      "mode": "view",
+      "subtitle": "Query Cameras"
+    },
+    {
+      "name": "scripts",
+      "title": "Scripts",
+      "mode": "view",
+      "subtitle": "Query Scripts"
+    },
+    {
+      "name": "buttons",
+      "title": "Buttons",
+      "mode": "view",
+      "subtitle": "Query Buttons"
+    },
+    {
+      "name": "scenes",
+      "title": "Scenes",
+      "mode": "view",
+      "subtitle": "Query Scenes"
+    },
+    {
+      "name": "switches",
+      "title": "Switches",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant Switches"
+    },
+    {
+      "name": "helpers",
+      "title": "Helpers",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant Helpers"
+    },
+    {
+      "name": "updates",
+      "title": "Updates",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant Entity Updates"
+    },
+    {
+      "name": "doors",
+      "title": "Doors",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant Entity with device class door"
+    },
+    {
+      "name": "weather",
+      "title": "Weather",
+      "mode": "view",
+      "subtitle": "Get Weather states of Home Assistant Entity Weather"
+    },
+    {
+      "name": "windows",
+      "title": "Windows",
+      "mode": "view",
+      "subtitle": "Get/Set states of Home Assistant Entity with device class window"
+    },
+    {
+      "name": "notificationmenu",
+      "title": "Notifications Menu",
+      "mode": "menu-bar",
+      "subtitle": "Display persistent notifications, low batteries and updates in the menu bar"
+    },
+    {
+      "name": "zones",
+      "title": "Zones",
+      "mode": "view",
+      "subtitle": "Get states about zones"
+    },
+    {
+      "name": "weathermenu",
+      "title": "Weather Menu",
+      "mode": "menu-bar",
+      "subtitle": "Display Weather entity in the menu bar"
+    },
+    {
+      "name": "assist",
+      "title": "Assist",
+      "mode": "view",
+      "subtitle": "Conversation with Home Assistant Assist"
+    },
+    {
+      "name": "connection",
+      "title": "Connection Check",
+      "mode": "view",
+      "subtitle": "Check the connection to Home Assistant"
+    },
+    {
+      "name": "mediaplayermenu",
+      "title": "Media Player Menu",
+      "mode": "menu-bar",
+      "subtitle": "Display media players in the menu bar"
+    },
+    {
+      "name": "lightsmenu",
+      "title": "Lights Menu",
+      "mode": "menu-bar",
+      "subtitle": "Display lights in the menu bar"
+    },
+    {
+      "name": "coversmenu",
+      "title": "Covers Menu",
+      "mode": "menu-bar",
+      "subtitle": "Display covers in the menu bar"
+    },
+    {
+      "name": "batteriesmenu",
+      "title": "Batteries Menu",
+      "mode": "menu-bar",
+      "subtitle": "Display batteries in the menu bar"
+    },
+    {
+      "name": "entitiesmenu",
+      "title": "Entities Menu",
+      "mode": "menu-bar",
+      "subtitle": "Show given entities in the menu bar",
+      "preferences": [
+        {
+          "name": "included-entities",
+          "title": "Included Entities",
+          "type": "text",
+          "required": true,
+          "description": "Comma separated entity IDs to show in the menu bar."
+        },
+        {
+          "name": "excluded-entities",
+          "title": "Excluded Entities",
+          "type": "text",
+          "description": "Comma separated entity IDs to leave out."
+        }
+      ]
+    },
+    {
+      "name": "entitymenu01",
+      "title": "Entity Menu 1",
+      "mode": "menu-bar",
+      "subtitle": "Show a single entity directly in the menu bar",
+      "preferences": [
+        {
+          "name": "entity",
+          "title": "Entity ID",
+          "type": "text",
+          "required": true,
+          "description": "The entity to show in the menu bar, such as light.kitchen."
+        }
+      ]
+    },
+    {
+      "name": "entitymenu02",
+      "title": "Entity Menu 2",
+      "mode": "menu-bar",
+      "subtitle": "Show a single entity directly in the menu bar",
+      "preferences": [
+        {
+          "name": "entity",
+          "title": "Entity ID",
+          "type": "text",
+          "required": true,
+          "description": "The entity to show in the menu bar, such as light.kitchen."
+        }
+      ]
+    },
+    {
+      "name": "entitymenu03",
+      "title": "Entity Menu 3",
+      "mode": "menu-bar",
+      "subtitle": "Show a single entity directly in the menu bar",
+      "preferences": [
+        {
+          "name": "entity",
+          "title": "Entity ID",
+          "type": "text",
+          "required": true,
+          "description": "The entity to show in the menu bar, such as light.kitchen."
+        }
+      ]
+    },
+    {
+      "name": "services",
+      "title": "Services",
+      "mode": "view",
+      "subtitle": "Interact with Home Assistant services"
+    },
+    {
+      "name": "run-service",
+      "title": "Run Service",
+      "mode": "no-view",
+      "subtitle": "Run a service with domain.service and an optional entity",
+      "arguments": [
+        {
+          "name": "service",
+          "title": "Service",
+          "required": true,
+          "help": "Domain and service, such as light.turn_on."
+        },
+        {
+          "name": "entity",
+          "title": "Entity ID",
+          "required": false,
+          "help": "Optional entity to target."
+        }
+      ]
+    },
+    {
+      "name": "calendar",
+      "title": "Calendar",
+      "mode": "view",
+      "subtitle": "Query calendars"
+    },
+    {
+      "name": "calendarmenu",
+      "title": "Calendar Menu",
+      "mode": "menu-bar",
+      "subtitle": "Display calendar in the menu bar"
+    },
+    {
+      "name": "widget-entities",
+      "title": "Choose Widget Entities",
+      "mode": "view",
+      "subtitle": "Choose the entities of the Entities widget"
+    },
+    {
+      "name": "climate-control",
+      "title": "Control Climate Device",
+      "mode": "view",
+      "subtitle": "Temperature, mode, preset, fan and swing of a climate device",
+      "preferences": [
+        {
+          "name": "temperature-keys",
+          "title": "Temperature Keys",
+          "type": "dropdown",
+          "options": [
+            "temperature",
+            "target_temp_low",
+            "target_temp_high"
+          ],
+          "default": "temperature",
+          "description": "Attribute edited by the temperature action."
+        }
+      ]
+    },
+    {
+      "name": "add-todo-item",
+      "title": "Add To-Do Item",
+      "mode": "view",
+      "subtitle": "Add an item to a to-do list"
+    }
+  ]
+}

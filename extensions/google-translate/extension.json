@@ -1,0 +1,106 @@
+{
+  "$schema": "../../schema/extension.schema.json",
+  "id": "google-translate",
+  "name": "Google Translate",
+  "version": "0.1.0",
+  "description": "Translate text with Google Translate and auto-detect the language.",
+  "author": { "name": "gebeto", "github": "gebeto" },
+  "categories": ["web", "productivity"],
+  "icon": "assets/icon.png",
+  "permissions": ["network", "clipboard-read", "paste", "accessibility"],
+  "preferences": [
+    {
+      "name": "lang-from",
+      "title": "Translate from",
+      "type": "text",
+      "default": "auto",
+      "description": "Source language code, or auto to detect it."
+    },
+    {
+      "name": "lang1",
+      "title": "Primary Language",
+      "type": "text",
+      "default": "en",
+      "description": "Preferred primary language code to translate to."
+    },
+    {
+      "name": "lang2",
+      "title": "Secondary Language",
+      "type": "text",
+      "default": "id",
+      "description": "Preferred secondary language code to translate to."
+    },
+    {
+      "name": "auto-input",
+      "title": "Autofill Input",
+      "type": "checkbox",
+      "default": true,
+      "description": "When enabled, text selected in the frontmost app fills the input."
+    },
+    {
+      "name": "default-action",
+      "title": "Default Action",
+      "type": "dropdown",
+      "options": ["copy", "paste"],
+      "default": "copy",
+      "description": "The default action to take when translating."
+    },
+    {
+      "name": "proxy",
+      "title": "HTTP Proxy URL",
+      "type": "text",
+      "description": "Proxy to use for translation requests, such as http://proxy.example.com:8080."
+    }
+  ],
+  "commands": [
+    {
+      "name": "translate",
+      "title": "Translate",
+      "mode": "view",
+      "subtitle": "Type text, see it translated to both languages",
+      "keywords": ["translate", "google", "language"]
+    },
+    {
+      "name": "translate-form",
+      "title": "Translate Form",
+      "mode": "view",
+      "subtitle": "Pick the language pair, then translate",
+      "keywords": ["translate", "form", "language"]
+    },
+    {
+      "name": "quick-translate",
+      "title": "Quick Translate",
+      "mode": "view",
+      "subtitle": "Translate the selected text",
+      "keywords": ["translate", "selection", "quick"]
+    },
+    {
+      "name": "quick-translate-view",
+      "title": "Quick Translate Results",
+      "mode": "view",
+      "subtitle": "Results for the selected text",
+      "keywords": ["translate", "results"]
+    },
+    {
+      "name": "instant-translate-copy",
+      "title": "Instant Translate Copy",
+      "mode": "no-view",
+      "subtitle": "Translate the selection and copy it",
+      "keywords": ["translate", "copy", "instant"]
+    },
+    {
+      "name": "instant-translate-paste",
+      "title": "Instant Translate Paste",
+      "mode": "no-view",
+      "subtitle": "Translate the selection and paste it",
+      "keywords": ["translate", "paste", "instant"]
+    },
+    {
+      "name": "instant-translate-view",
+      "title": "Instant Translate View",
+      "mode": "view",
+      "subtitle": "Show the translation of the selection",
+      "keywords": ["translate", "view", "instant"]
+    }
+  ]
+}

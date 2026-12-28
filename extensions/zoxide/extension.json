@@ -1,0 +1,61 @@
+{
+  "$schema": "../../schema/extension.schema.json",
+  "id": "zoxide",
+  "name": "Zoxide",
+  "version": "0.1.0",
+  "description": "Search and open frequently used directories with zoxide.",
+  "author": { "name": "mrpunkin", "github": "mrpunkin" },
+  "categories": ["productivity", "system"],
+  "icon": "assets/icon.png",
+  "permissions": ["file-access", "open-applications"],
+  "preferences": [
+    {
+      "name": "search-mode",
+      "title": "Search Mode",
+      "type": "dropdown",
+      "options": ["fuzzy", "zoxide"],
+      "default": "fuzzy",
+      "description": "Full Path (fuzzy) filters the whole zoxide list by matching anywhere in the path. Folder Name (strict) re-queries zoxide on each keystroke with its native ranking."
+    },
+    {
+      "name": "open-in",
+      "title": "Open Directories In",
+      "type": "application",
+      "description": "Application used for the primary Open action. Finder when unset."
+    },
+    {
+      "name": "open-in-terminal",
+      "title": "Terminal Application",
+      "type": "application",
+      "description": "Application used by Open in Terminal. Terminal when unset."
+    },
+    {
+      "name": "open-in-editor",
+      "title": "Editor Application",
+      "type": "application",
+      "description": "Application used by Open in Editor. TextEdit when unset."
+    },
+    {
+      "name": "addl-paths",
+      "title": "Additional Path Directories",
+      "type": "text",
+      "description": "Extra directories to prepend to PATH when running zoxide, separated by colons."
+    }
+  ],
+  "commands": [
+    {
+      "name": "search-directories",
+      "title": "Search Directories",
+      "mode": "view",
+      "subtitle": "Jump to a frequent folder",
+      "keywords": ["zoxide", "folder", "directory", "cd"]
+    },
+    {
+      "name": "add-from-finder",
+      "title": "Add from Finder",
+      "mode": "no-view",
+      "subtitle": "Add the Finder folder to zoxide",
+      "keywords": ["zoxide", "add", "folder"]
+    }
+  ]
+}

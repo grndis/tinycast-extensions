@@ -3,6 +3,7 @@ import PackageDescription
 
 let extensions = [
     "brew", "coffee", "color-picker", "search-mdn", "set-audio-device", "svgl", "toothpick",
+    "google-translate", "homeassistant", "kill-process", "macshot", "zoxide",
 ]
 
 let package = Package(

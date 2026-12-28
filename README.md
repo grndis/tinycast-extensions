@@ -11,6 +11,16 @@ Native extensions for [Tinycast](https://github.com/abue-ammar/tinycast), writte
 | [Set Audio Device](extensions/set-audio-device) | Set Output Device, Set Input Device |
 | [Svgl](extensions/svgl) | Search SVG Logos |
 | [Toothpick](extensions/toothpick) | Bluetooth Devices, Connect, Disconnect or Toggle Bluetooth Device, Toggle Favorite Device 1 to 3 |
+| [Google Translate](extensions/google-translate) | Translate, Translate Form, Quick Translate, Quick Translate Results, Instant Translate Copy, Instant Translate Paste, Instant Translate View |
+| [Home Assistant](extensions/homeassistant) | All Entities, Entity Settings, Custom Entities, Covers, Fans, Lights, Persons, Sensors, Binary Sensors, Media Players, Automations, Climate, Attributes, Batteries, Motions, Vacuums, Cameras, Scripts, Buttons, Scenes, Switches, Helpers, Updates, Doors, Weather, Windows, Zones, Calendars, Assist, Connection Check, Services, Dashboard, Run Service, Add To-Do Item, 12 menu bar commands |
+| [Kill Process](extensions/kill-process) | Kill Process |
+| [Macshot](extensions/macshot) | Capture Area, Capture Full Screen, Capture Last Area, Quick Capture, Capture OCR, Capture and Translate, Scroll Capture, Record Area, Record Full Screen, Stop Recording, Open File, Open from Clipboard, Copy Last Capture, Recent Captures, Open History in macshot, Open Settings |
+| [Zoxide](extensions/zoxide) | Search Directories, Add from Finder |
+
+The last five are ports of Raycast extensions (Google Translate by gebeto, Home Assistant by tonka3000,
+Kill Process by rolandleth, Macshot by Tien-Lam, Zoxide by mrpunkin), rewritten against the same
+native extension protocol. Their icons come from the Raycast extensions and are MIT licensed
+(`LICENSES/raycast-extensions.txt`).
 
 Release builds of Tinycast can't run native extensions yet. Until they can, these need **Tinycast
 Dev**, a debug build of Tinycast. It keeps its own settings, so it can sit beside the normal app.

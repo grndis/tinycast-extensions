@@ -1,0 +1,36 @@
+{
+  "$schema": "../../schema/extension.schema.json",
+  "id": "macshot",
+  "name": "Macshot",
+  "version": "0.1.0",
+  "description": "Take screenshots, OCR and screen recordings with macshot.",
+  "author": { "name": "Tien", "github": "Tien-Lam" },
+  "categories": ["applications"],
+  "icon": "assets/icon.png",
+  "permissions": ["file-access", "clipboard-read"],
+  "preferences": [],
+  "commands": [
+    { "name": "capture", "title": "Capture Area", "mode": "no-view", "subtitle": "Select an area to capture and annotate" },
+    { "name": "capture-fullscreen", "title": "Capture Full Screen", "mode": "no-view", "subtitle": "Start with the whole screen selected" },
+    { "name": "capture-last", "title": "Capture Last Area", "mode": "no-view", "subtitle": "Start with your previous area selected" },
+    { "name": "quick-capture", "title": "Quick Capture", "mode": "no-view", "subtitle": "Capture and run your macshot Enter action" },
+    { "name": "ocr", "title": "Capture OCR", "mode": "no-view", "subtitle": "Extract text and QR codes from an area" },
+    {
+      "name": "ocr-translate", "title": "Capture and Translate", "mode": "no-view",
+      "subtitle": "Overlay a translation on the captured text",
+      "arguments": [
+        { "name": "target", "title": "Target Language", "required": false, "help": "Language code such as id or en; uses your macshot language when empty" }
+      ]
+    },
+    { "name": "scroll-capture", "title": "Scroll Capture", "mode": "no-view", "subtitle": "Capture content longer than the screen" },
+    { "name": "record", "title": "Record Area", "mode": "no-view", "subtitle": "Select an area of the screen to record" },
+    { "name": "record-fullscreen", "title": "Record Full Screen", "mode": "no-view", "subtitle": "Set up a recording of the whole screen" },
+    { "name": "stop-recording", "title": "Stop Recording", "mode": "no-view", "subtitle": "Stop the current screen recording" },
+    { "name": "open", "title": "Open File", "mode": "view", "subtitle": "Open images or videos in the macshot editor" },
+    { "name": "open-from-clipboard", "title": "Open from Clipboard", "mode": "no-view", "subtitle": "Open the image or files on the clipboard" },
+    { "name": "copy-last-capture", "title": "Copy Last Capture", "mode": "no-view", "subtitle": "Copy the most recent capture" },
+    { "name": "recent-captures", "title": "Recent Captures", "mode": "view", "subtitle": "Browse recent captures" },
+    { "name": "history", "title": "Open History in macshot", "mode": "no-view", "subtitle": "Show macshot's own history overlay" },
+    { "name": "settings", "title": "Open Settings", "mode": "no-view", "subtitle": "Open macshot settings" }
+  ]
+}
