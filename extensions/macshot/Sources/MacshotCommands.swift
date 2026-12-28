@@ -13,6 +13,31 @@ enum MacshotActions {
         !NSRunningApplication.runningApplications(withBundleIdentifier: Macshot.bundleID).isEmpty
     }
 
+    /// Raycast starts macshot in the background and waits for it before closing its window, so a
+    /// cold launch never eats the capture URL and the overlay starts once macshot is up.
+    static func ensureRunning() async throws {
+        if await isRunning() { return }
+        let launch = Process()
+        launch.executableURL = URL(filePath: "/usr/bin/open")
+        launch.arguments = ["-g", "-b", Macshot.bundleID]
+        launch.standardOutput = Pipe()
+        launch.standardError = Pipe()
+        try launch.run()
+        launch.waitUntilExit()
+        guard launch.terminationStatus == 0 else {
+            throw Problem("macshot isn't installed — get it at github.com/sw33tLie/macshot")
+        }
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            if await isRunning() {
+                try? await Task.sleep(for: .milliseconds(250))
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        throw Problem("macshot did not start within 10 seconds.")
+    }
+
     /// Background delivery uses `open -g`: activating macshot would make it the app captures return to.
     static func send(_ url: URL, foreground: Bool) async throws {
         if foreground {
@@ -116,6 +141,9 @@ struct MacshotURLCommand: Command {
             parameters["target"] = target
         }
         do {
+            // Raycast's order: macshot running, Raycast window closed, then the action's URL.
+            try await MacshotActions.ensureRunning()
+            _ = try? await host.request(.closePalette)
             try await MacshotActions.send(
                 Macshot.url(action: action, parameters: parameters), foreground: foreground)
             host.finish()
