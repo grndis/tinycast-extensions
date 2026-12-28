@@ -4,16 +4,28 @@
   "name": "Zoxide",
   "version": "0.1.0",
   "description": "Search and open frequently used directories with zoxide.",
-  "author": { "name": "mrpunkin", "github": "mrpunkin" },
-  "categories": ["productivity", "system"],
+  "author": {
+    "name": "mrpunkin",
+    "github": "mrpunkin"
+  },
+  "categories": [
+    "productivity",
+    "system"
+  ],
   "icon": "assets/icon.png",
-  "permissions": ["file-access", "open-applications"],
+  "permissions": [
+    "file-access",
+    "open-applications"
+  ],
   "preferences": [
     {
       "name": "search-mode",
       "title": "Search Mode",
       "type": "dropdown",
-      "options": ["fuzzy", "zoxide"],
+      "options": [
+        "fuzzy",
+        "zoxide"
+      ],
       "default": "fuzzy",
       "description": "Full Path (fuzzy) filters the whole zoxide list by matching anywhere in the path. Folder Name (strict) re-queries zoxide on each keystroke with its native ranking."
     },
@@ -47,15 +59,22 @@
       "name": "search-directories",
       "title": "Search Directories",
       "mode": "view",
-      "subtitle": "Jump to a frequent folder",
-      "keywords": ["zoxide", "folder", "directory", "cd"]
+      "keywords": [
+        "zoxide",
+        "folder",
+        "directory",
+        "cd"
+      ]
     },
     {
       "name": "add-from-finder",
       "title": "Add from Finder",
       "mode": "no-view",
-      "subtitle": "Add the Finder folder to zoxide",
-      "keywords": ["zoxide", "add", "folder"]
+      "keywords": [
+        "zoxide",
+        "add",
+        "folder"
+      ]
     }
   ]
 }

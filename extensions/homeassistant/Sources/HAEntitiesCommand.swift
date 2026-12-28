@@ -399,6 +399,7 @@ actor HAEntitiesCommand: Command {
 
     func handle(_ input: ExtensionWire.Input, on host: Host) async {
         guard case .action(let action) = input else { return }
+        HAProbe.log("list handle action=\(action) flavor=\(screen.flavor)")
         if action == "reload" {
             return await show(on: host)
         }

@@ -4,10 +4,21 @@
   "name": "Google Translate",
   "version": "0.1.0",
   "description": "Translate text with Google Translate and auto-detect the language.",
-  "author": { "name": "gebeto", "github": "gebeto" },
-  "categories": ["web", "productivity"],
+  "author": {
+    "name": "gebeto",
+    "github": "gebeto"
+  },
+  "categories": [
+    "web",
+    "productivity"
+  ],
   "icon": "assets/icon.png",
-  "permissions": ["network", "clipboard-read", "paste", "accessibility"],
+  "permissions": [
+    "network",
+    "clipboard-read",
+    "paste",
+    "accessibility"
+  ],
   "preferences": [
     {
       "name": "lang-from",
@@ -41,7 +52,10 @@
       "name": "default-action",
       "title": "Default Action",
       "type": "dropdown",
-      "options": ["copy", "paste"],
+      "options": [
+        "copy",
+        "paste"
+      ],
       "default": "copy",
       "description": "The default action to take when translating."
     },
@@ -57,50 +71,70 @@
       "name": "translate",
       "title": "Translate",
       "mode": "view",
-      "subtitle": "Type text, see it translated to both languages",
-      "keywords": ["translate", "google", "language"]
+      "keywords": [
+        "translate",
+        "google",
+        "language"
+      ]
     },
     {
       "name": "translate-form",
       "title": "Translate Form",
       "mode": "view",
-      "subtitle": "Pick the language pair, then translate",
-      "keywords": ["translate", "form", "language"]
+      "keywords": [
+        "translate",
+        "form",
+        "language"
+      ]
     },
     {
       "name": "quick-translate",
       "title": "Quick Translate",
       "mode": "view",
-      "subtitle": "Translate the selected text",
-      "keywords": ["translate", "selection", "quick"]
+      "keywords": [
+        "translate",
+        "selection",
+        "quick"
+      ]
     },
     {
       "name": "quick-translate-view",
       "title": "Quick Translate Results",
       "mode": "view",
-      "subtitle": "Results for the selected text",
-      "keywords": ["translate", "results"]
+      "keywords": [
+        "translate",
+        "results"
+      ]
     },
     {
       "name": "instant-translate-copy",
       "title": "Instant Translate Copy",
       "mode": "no-view",
-      "subtitle": "Translate the selection and copy it",
-      "keywords": ["translate", "copy", "instant"]
+      "keywords": [
+        "translate",
+        "copy",
+        "instant"
+      ]
     },
     {
       "name": "instant-translate-paste",
       "title": "Instant Translate Paste",
       "mode": "no-view",
-      "subtitle": "Translate the selection and paste it",
-      "keywords": ["translate", "paste", "instant"]
+      "keywords": [
+        "translate",
+        "paste",
+        "instant"
+      ]
     },
     {
       "name": "instant-translate-view",
       "title": "Instant Translate View",
       "mode": "view",
-      "subtitle": "Show the translation of the selection",
-      "keywords": ["translate", "view", "instant"]
+      "keywords": [
+        "translate",
+        "view",
+        "instant"
+      ]
     }
   ]
 }

@@ -48,6 +48,7 @@ actor HAMenuCommand: Command {
     }
 
     private func perform(_ action: String, on client: HomeAssistantClient) async throws {
+        HAProbe.log("menu handle action=\(action)")
         let parts = action.split(separator: ":", maxSplits: 3).map(String.init)
         switch parts.first {
         case "svc":

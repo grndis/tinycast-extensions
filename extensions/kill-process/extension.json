@@ -4,10 +4,17 @@
   "name": "Kill Process",
   "version": "0.1.0",
   "description": "List running processes by CPU or memory and kill them.",
-  "author": { "name": "Roland Leth", "github": "rolandleth" },
-  "categories": ["system"],
+  "author": {
+    "name": "Roland Leth",
+    "github": "rolandleth"
+  },
+  "categories": [
+    "system"
+  ],
   "icon": "assets/icon.png",
-  "permissions": ["process-control"],
+  "permissions": [
+    "process-control"
+  ],
   "preferences": [
     {
       "name": "refresh-duration",
@@ -46,8 +53,12 @@
       "name": "index",
       "title": "Kill Process",
       "mode": "view",
-      "subtitle": "CPU or memory, then kill",
-      "keywords": ["process", "kill", "task", "pid"]
+      "keywords": [
+        "process",
+        "kill",
+        "task",
+        "pid"
+      ]
     }
   ]
 }

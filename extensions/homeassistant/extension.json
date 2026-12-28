@@ -86,236 +86,197 @@
     {
       "name": "index",
       "title": "All Entities",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant entities"
+      "mode": "view"
     },
     {
       "name": "entity-settings",
       "title": "Entity Settings",
-      "mode": "view",
-      "subtitle": "Manage hidden entities and custom display names"
+      "mode": "view"
     },
     {
       "name": "customentities",
       "title": "Custom Entities",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant custom entities"
+      "mode": "view"
     },
     {
       "name": "covers",
       "title": "Covers",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant covers"
+      "mode": "view"
     },
     {
       "name": "fans",
       "title": "Fans",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant fans"
+      "mode": "view"
     },
     {
       "name": "lights",
       "title": "Lights",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant lights"
+      "mode": "view"
     },
     {
       "name": "persons",
       "title": "Persons",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant persons"
+      "mode": "view"
     },
     {
       "name": "sensors",
       "title": "Sensors",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant sensors"
+      "mode": "view"
     },
     {
       "name": "binarysensors",
       "title": "Binary Sensors",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant binary sensors"
+      "mode": "view"
     },
     {
       "name": "mediaplayers",
       "title": "Media Players",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant mediaplayers"
+      "mode": "view"
     },
     {
       "name": "automations",
       "title": "Automations",
-      "mode": "view",
-      "subtitle": "Home Assistant automations"
+      "mode": "view"
     },
     {
       "name": "dashboard",
       "title": "Dashboard",
-      "mode": "no-view",
-      "subtitle": "Open Home Assistant dashboard"
+      "mode": "no-view"
     },
     {
       "name": "climate",
       "title": "Climate",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant climate entities"
+      "mode": "view"
     },
     {
       "name": "acmenu",
       "title": "Toggle AC Menu in Menu Bar",
-      "mode": "menu-bar",
-      "subtitle": "Control Home Assistant air conditioners from the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "toggle-ac-menu",
       "title": "Toggle AC Menu",
-      "mode": "no-view",
-      "subtitle": "Show or hide the air conditioner menu bar item"
+      "mode": "no-view"
     },
     {
       "name": "attributes",
       "title": "All Entities with Attributes",
-      "mode": "view",
-      "subtitle": "Query Home Assistant entity attributes"
+      "mode": "view"
     },
     {
       "name": "batteries",
       "title": "Batteries",
-      "mode": "view",
-      "subtitle": "Query Batteries"
+      "mode": "view"
     },
     {
       "name": "motions",
       "title": "Motions",
-      "mode": "view",
-      "subtitle": "Query Motion Sensors"
+      "mode": "view"
     },
     {
       "name": "vacuums",
       "title": "Vacuum Cleaners",
-      "mode": "view",
-      "subtitle": "Query Vacuum Cleaners"
+      "mode": "view"
     },
     {
       "name": "cameras",
       "title": "Cameras",
-      "mode": "view",
-      "subtitle": "Query Cameras"
+      "mode": "view"
     },
     {
       "name": "scripts",
       "title": "Scripts",
-      "mode": "view",
-      "subtitle": "Query Scripts"
+      "mode": "view"
     },
     {
       "name": "buttons",
       "title": "Buttons",
-      "mode": "view",
-      "subtitle": "Query Buttons"
+      "mode": "view"
     },
     {
       "name": "scenes",
       "title": "Scenes",
-      "mode": "view",
-      "subtitle": "Query Scenes"
+      "mode": "view"
     },
     {
       "name": "switches",
       "title": "Switches",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant Switches"
+      "mode": "view"
     },
     {
       "name": "helpers",
       "title": "Helpers",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant Helpers"
+      "mode": "view"
     },
     {
       "name": "updates",
       "title": "Updates",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant Entity Updates"
+      "mode": "view"
     },
     {
       "name": "doors",
       "title": "Doors",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant Entity with device class door"
+      "mode": "view"
     },
     {
       "name": "weather",
       "title": "Weather",
-      "mode": "view",
-      "subtitle": "Get Weather states of Home Assistant Entity Weather"
+      "mode": "view"
     },
     {
       "name": "windows",
       "title": "Windows",
-      "mode": "view",
-      "subtitle": "Get/Set states of Home Assistant Entity with device class window"
+      "mode": "view"
     },
     {
       "name": "notificationmenu",
       "title": "Notifications Menu",
-      "mode": "menu-bar",
-      "subtitle": "Display persistent notifications, low batteries and updates in the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "zones",
       "title": "Zones",
-      "mode": "view",
-      "subtitle": "Get states about zones"
+      "mode": "view"
     },
     {
       "name": "weathermenu",
       "title": "Weather Menu",
-      "mode": "menu-bar",
-      "subtitle": "Display Weather entity in the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "assist",
       "title": "Assist",
-      "mode": "view",
-      "subtitle": "Conversation with Home Assistant Assist"
+      "mode": "view"
     },
     {
       "name": "connection",
       "title": "Connection Check",
-      "mode": "view",
-      "subtitle": "Check the connection to Home Assistant"
+      "mode": "view"
     },
     {
       "name": "mediaplayermenu",
       "title": "Media Player Menu",
-      "mode": "menu-bar",
-      "subtitle": "Display media players in the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "lightsmenu",
       "title": "Lights Menu",
-      "mode": "menu-bar",
-      "subtitle": "Display lights in the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "coversmenu",
       "title": "Covers Menu",
-      "mode": "menu-bar",
-      "subtitle": "Display covers in the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "batteriesmenu",
       "title": "Batteries Menu",
-      "mode": "menu-bar",
-      "subtitle": "Display batteries in the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "entitiesmenu",
       "title": "Entities Menu",
       "mode": "menu-bar",
-      "subtitle": "Show given entities in the menu bar",
       "preferences": [
         {
           "name": "included-entities",
@@ -336,7 +297,6 @@
       "name": "entitymenu01",
       "title": "Entity Menu 1",
       "mode": "menu-bar",
-      "subtitle": "Show a single entity directly in the menu bar",
       "preferences": [
         {
           "name": "entity",
@@ -351,7 +311,6 @@
       "name": "entitymenu02",
       "title": "Entity Menu 2",
       "mode": "menu-bar",
-      "subtitle": "Show a single entity directly in the menu bar",
       "preferences": [
         {
           "name": "entity",
@@ -366,7 +325,6 @@
       "name": "entitymenu03",
       "title": "Entity Menu 3",
       "mode": "menu-bar",
-      "subtitle": "Show a single entity directly in the menu bar",
       "preferences": [
         {
           "name": "entity",
@@ -380,14 +338,12 @@
     {
       "name": "services",
       "title": "Services",
-      "mode": "view",
-      "subtitle": "Interact with Home Assistant services"
+      "mode": "view"
     },
     {
       "name": "run-service",
       "title": "Run Service",
       "mode": "no-view",
-      "subtitle": "Run a service with domain.service and an optional entity",
       "arguments": [
         {
           "name": "service",
@@ -406,26 +362,22 @@
     {
       "name": "calendar",
       "title": "Calendar",
-      "mode": "view",
-      "subtitle": "Query calendars"
+      "mode": "view"
     },
     {
       "name": "calendarmenu",
       "title": "Calendar Menu",
-      "mode": "menu-bar",
-      "subtitle": "Display calendar in the menu bar"
+      "mode": "menu-bar"
     },
     {
       "name": "widget-entities",
       "title": "Choose Widget Entities",
-      "mode": "view",
-      "subtitle": "Choose the entities of the Entities widget"
+      "mode": "view"
     },
     {
       "name": "climate-control",
       "title": "Control Climate Device",
       "mode": "view",
-      "subtitle": "Temperature, mode, preset, fan and swing of a climate device",
       "preferences": [
         {
           "name": "temperature-keys",
@@ -444,8 +396,7 @@
     {
       "name": "add-todo-item",
       "title": "Add To-Do Item",
-      "mode": "view",
-      "subtitle": "Add an item to a to-do list"
+      "mode": "view"
     }
   ]
 }

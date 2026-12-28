@@ -88,7 +88,7 @@ actor KillProcessCommand: Command {
         let visible = ProcessList.sorted(processes, by: sortMode).filter {
             ProcessList.matches($0, query: query)
         }
-        let items = visible.prefix(400).map { process in
+        let items = visible.map { process in
             var accessories: [ExtensionUI.List.Accessory] = [
                 .text(String(format: "%.1f%% CPU", process.cpu)),
                 .text(memoryText(process)),
@@ -114,7 +114,7 @@ actor KillProcessCommand: Command {
         }
         return ExtensionUI.list(
             .init(
-                sections: items.isEmpty ? [] : [ExtensionUI.List.Section(items: Array(items))],
+                sections: items.isEmpty ? [] : [ExtensionUI.List.Section(items: items)],
                 isLoading: isLoading,
                 searchPlaceholder: "Filter processes",
                 filter: .init(
