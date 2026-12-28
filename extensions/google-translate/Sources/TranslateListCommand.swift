@@ -14,6 +14,8 @@ actor TranslateListCommand: Command {
     private let mode: TranslateListMode
     private let start: ExtensionWire.Start
     private var query = ""
+    /// The target chosen in the Quick Translate dropdown; starts at Language 1.
+    private var quickTarget: String
     private var results: [TranslationResult] = []
     private var sourceText = ""
     private var errorMessage: String?
@@ -25,6 +27,11 @@ actor TranslateListCommand: Command {
     init(mode: TranslateListMode, start: ExtensionWire.Start) {
         self.mode = mode
         self.start = start
+        if case .text(let value)? = start.preferences["lang1"], !value.isEmpty {
+            quickTarget = value
+        } else {
+            quickTarget = "en"
+        }
     }
 
     private func preference(_ name: String) -> String {
@@ -48,6 +55,9 @@ actor TranslateListCommand: Command {
         return value.isEmpty ? nil : value
     }
     private var autoInput: Bool { start.preferences["auto-input"] != .bool(false) }
+    private var prioritizesCrossLanguage: Bool {
+        start.preferences["prioritize-cross-language"] == .bool(true)
+    }
 
     func show(on host: Host) async {
         guard !didSeed else { return host.render(list()) }
@@ -68,9 +78,14 @@ actor TranslateListCommand: Command {
 
     func handle(_ input: ExtensionWire.Input, on host: Host) async {
         switch input {
-        case .search(let text, _):
-            guard text != query else { return }
+        case .search(let text, let filterID):
+            var changed = text != query
             query = text
+            if mode == .quick, let filterID, !filterID.isEmpty, filterID != quickTarget {
+                quickTarget = filterID
+                changed = true
+            }
+            guard changed else { return }
             scheduleTranslation(host)
         case .action(let action):
             await perform(action, on: host)
@@ -105,55 +120,89 @@ actor TranslateListCommand: Command {
         host.render(list(isLoading: true))
         let wanted = targets
         let from = languageFrom
-        var collected: [TranslationResult] = []
-        var failure: String?
-        for target in wanted {
-            do {
-                var result = try await GoogleTranslate.translate(
-                    trimmed, from: from, to: target, proxy: proxy)
-                result = TranslationResult(
-                    text: result.text, detected: result.detected, target: target)
-                collected.append(result)
-            } catch {
-                failure = explain(error)
-            }
+        let proxy = proxy
+        let translate: TranslateStrategy.Translate = { text, from, to in
+            try await GoogleTranslate.translate(text, from: from, to: to, proxy: proxy)
         }
-        guard !Task.isCancelled, text == query else { return }
-        results = collected
-        sourceText = trimmed
-        errorMessage = collected.isEmpty ? failure : nil
-        isLoading = false
-        host.render(list())
+        do {
+            let collected: [TranslationResult]
+            switch mode {
+            case .translate:
+                collected = try await TranslateStrategy.doubleWay(
+                    trimmed, from: from, targets: wanted, translate: translate)
+            case .quick:
+                collected = try await TranslateStrategy.multi(
+                    trimmed, from: from, targets: [quickTarget],
+                    prioritizeCrossLanguage: prioritizesCrossLanguage, translate: translate)
+            case .instant:
+                collected = try await TranslateStrategy.multi(
+                    trimmed, from: from, targets: wanted,
+                    prioritizeCrossLanguage: prioritizesCrossLanguage, translate: translate)
+            }
+            guard !Task.isCancelled, text == query else { return }
+            results = collected
+            sourceText = trimmed
+            errorMessage = nil
+            isLoading = false
+            host.render(list())
+        } catch {
+            guard !Task.isCancelled, text == query else { return }
+            results = []
+            errorMessage = explain(error)
+            isLoading = false
+            host.render(list())
+        }
     }
 
-    private var items: [ExtensionUI.List.Item] {
-        results.enumerated().map { index, result in
-            let source = result.detected.map(TranslateLanguages.name(of:))
-            let subtitle =
-                source.map { "\(TranslateLanguages.name(of: result.target)) · from \($0)" }
-                ?? TranslateLanguages.name(of: result.target)
-            return ExtensionUI.List.Item(
-                id: "\(result.target)-\(index)", title: result.text, subtitle: subtitle,
-                image: .symbol("character.bubble", tint: .blue),
-                accessories: [.tag(result.target, color: .blue)],
-                keywords: [TranslateLanguages.name(of: result.target), sourceText],
-                actions: [
-                    ExtensionUI.Action(
-                        id: "copy:\(index)", title: "Copy Translation",
-                        image: .symbol("doc.on.doc"), shortcut: .init(key: "c", modifiers: [.command])),
-                    ExtensionUI.Action(
-                        id: "paste:\(index)", title: "Paste Translation",
-                        image: .symbol("doc.on.clipboard"),
-                        shortcut: .init(key: "v", modifiers: [.command, .shift])),
-                    ExtensionUI.Action(
-                        id: "speak:\(index)", title: "Speak Translation",
-                        image: .symbol("speaker.wave.2"),
-                        shortcut: .init(key: "s", modifiers: [.command, .shift])),
-                    ExtensionUI.Action(
-                        id: "open:\(index)", title: "Open in Google Translate",
-                        image: .symbol("safari")),
-                ])
+    /// Raycast's rows: the translation, then Google's romanisation when there is one; the language pair
+    /// sits in the trailing accessory, as "English -> Indonesian".
+    private func items() -> [ExtensionUI.List.Item] {
+        var rows: [ExtensionUI.List.Item] = []
+        for (index, result) in results.enumerated() {
+            let fromCode = result.detected ?? languageFrom
+            let languages =
+                "\(TranslateLanguages.name(of: fromCode)) -> \(TranslateLanguages.name(of: result.target))"
+            var actions = valueActions(prefix: "Translation", index: index)
+            actions.append(
+                .init(
+                    id: "speak:\(index)", title: "Play Text-To-Speech", image: .symbol("play"),
+                    shortcut: .init(key: "t", modifiers: [.command])))
+            actions.append(
+                .init(
+                    id: "open:\(index)", title: "Open in Google Translate", image: .symbol("safari"),
+                    shortcut: .init(key: "return", modifiers: [.option])))
+            rows.append(
+                ExtensionUI.List.Item(
+                    id: "\(result.target)-\(index)", title: result.text,
+                    image: .symbol("character.bubble", tint: .blue), accessories: [.text(languages)],
+                    keywords: [TranslateLanguages.name(of: result.target), sourceText], actions: actions))
+            if let pronunciation = result.pronunciation, !pronunciation.isEmpty {
+                var spoken = valueActions(prefix: nil, index: index, pronunciation: true)
+                spoken.append(
+                    .init(id: "popen:\(index)", title: "Open in Google Translate", image: .symbol("safari")))
+                rows.append(
+                    ExtensionUI.List.Item(
+                        id: "\(result.target)-\(index)-pronunciation", title: pronunciation,
+                        image: .symbol("textformat", tint: .secondary), accessories: [.text(languages)],
+                        keywords: [TranslateLanguages.name(of: result.target)], actions: spoken))
+            }
         }
+        return rows
+    }
+
+    /// Copy and Paste, the default one first — `default-action` picks paste over copy, as in Raycast.
+    private func valueActions(prefix: String?, index: Int, pronunciation: Bool = false)
+        -> [ExtensionUI.Action]
+    {
+        let tag = pronunciation ? "p" : ""
+        let copy = ExtensionUI.Action(
+            id: "\(tag)copy:\(index)", title: prefix.map { "Copy \($0)" } ?? "Copy",
+            image: .symbol("doc.on.doc"), shortcut: .init(key: "c", modifiers: [.command]))
+        let paste = ExtensionUI.Action(
+            id: "\(tag)paste:\(index)", title: prefix.map { "Paste \($0)" } ?? "Paste",
+            image: .symbol("doc.on.clipboard"),
+            shortcut: .init(key: "v", modifiers: [.command, .shift]))
+        return preference("default-action") == "paste" ? [paste, copy] : [copy, paste]
     }
 
     private func list(isLoading: Bool? = nil) -> ExtensionUI {
@@ -175,14 +224,21 @@ actor TranslateListCommand: Command {
         } else {
             empty = .init(kind: .noMatches, title: "No matching translations")
         }
+        let rows = items()
         return ExtensionUI.list(
             .init(
-                sections: items.isEmpty ? [] : [.init(items: items)],
+                sections: rows.isEmpty ? [] : [.init(items: rows)],
                 isLoading: loading, handlesSearch: true,
                 searchPlaceholder: "Enter text to translate…",
+                filter: mode == .quick ? Self.targetFilter : nil,
                 emptyState: empty,
                 controls: mode == .translate ? nil : .init(searchText: query)))
     }
+
+    private static let targetFilter = ExtensionUI.Filter(
+        title: "Target Language",
+        options: TranslateLanguages.supported.filter { $0.code != TranslateLanguages.auto.code }
+            .map { ExtensionUI.Filter.Option(id: $0.code, title: $0.name) })
 
     private func perform(_ action: String, on host: Host) async {
         if action == "retry" {
@@ -191,7 +247,19 @@ actor TranslateListCommand: Command {
         let parts = action.split(separator: ":", maxSplits: 1).map(String.init)
         guard parts.count == 2, let index = Int(parts[1]), results.indices.contains(index) else { return }
         let result = results[index]
+        if parts[0] == "pcopy" || parts[0] == "ppaste" {
+            guard let pronunciation = result.pronunciation else { return }
+            if parts[0] == "pcopy" {
+                _ = try? await host.request(.copy(text: pronunciation))
+                await host.showHUD("Copied")
+            } else {
+                _ = try? await host.request(.paste(text: pronunciation))
+            }
+            return
+        }
         switch parts[0] {
+        case "popen":
+            await openOnGoogleTranslate(result)
         case "copy":
             _ = try? await host.request(.copy(text: result.text))
             await host.showHUD("Copied translation")
@@ -208,17 +276,21 @@ actor TranslateListCommand: Command {
             speech.stopSpeaking(at: .immediate)
             speech.speak(utterance)
         case "open":
-            var components = URLComponents(string: "https://translate.google.com/")!
-            let source = result.detected ?? languageFrom
-            components.queryItems = [
-                URLQueryItem(name: "sl", value: source),
-                URLQueryItem(name: "tl", value: result.target),
-                URLQueryItem(name: "text", value: sourceText),
-                URLQueryItem(name: "op", value: "translate"),
-            ]
-            if let url = components.url { await host.open(url) }
+            await openOnGoogleTranslate(result)
         default:
             break
         }
+    }
+
+    private func openOnGoogleTranslate(_ result: TranslationResult) async {
+        var components = URLComponents(string: "https://translate.google.com/")!
+        let source = result.detected ?? languageFrom
+        components.queryItems = [
+            URLQueryItem(name: "sl", value: source),
+            URLQueryItem(name: "tl", value: result.target),
+            URLQueryItem(name: "text", value: sourceText),
+            URLQueryItem(name: "op", value: "translate"),
+        ]
+        if let url = components.url { await host.open(url) }
     }
 }

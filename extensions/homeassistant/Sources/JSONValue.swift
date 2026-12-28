@@ -91,6 +91,14 @@ struct HAEntity: Codable, Sendable, Equatable, Identifiable {
     var deviceClass: String? {
         attributes["device_class"]?.stringValue
     }
+    /// Light groups and old-style groups list their members in `entity_id`.
+    var groupMembers: [String] {
+        if case .array(let members)? = attributes["entity_id"] { return members.compactMap(\.stringValue) }
+        return []
+    }
+    var isGroup: Bool {
+        !groupMembers.isEmpty || attributes["icon"] == .string("mdi:lightbulb-group")
+    }
     var unit: String {
         attributes["unit_of_measurement"]?.stringValue ?? ""
     }

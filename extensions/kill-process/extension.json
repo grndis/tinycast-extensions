@@ -3,7 +3,7 @@
   "id": "kill-process",
   "name": "Kill Process",
   "version": "0.1.0",
-  "description": "List running processes by CPU or memory and kill them.",
+  "description": "Find and kill processes sorted by CPU or memory usage.",
   "author": {
     "name": "Roland Leth",
     "github": "rolandleth"
@@ -46,6 +46,27 @@
       "title": "Close palette after kill",
       "type": "checkbox",
       "default": true
+    },
+    {
+      "name": "search-in-paths",
+      "title": "Search in Paths",
+      "type": "checkbox",
+      "default": false,
+      "description": "Match the query against the full process path."
+    },
+    {
+      "name": "search-in-pid",
+      "title": "Search in PIDs",
+      "type": "checkbox",
+      "default": false,
+      "description": "Match the query against process IDs."
+    },
+    {
+      "name": "prioritize-apps",
+      "title": "Prioritize Apps",
+      "type": "checkbox",
+      "default": false,
+      "description": "List application processes above everything else."
     }
   ],
   "commands": [

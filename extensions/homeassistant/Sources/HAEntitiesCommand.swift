@@ -88,6 +88,8 @@ actor HAEntitiesCommand: Command {
     private let screen: HAScreen
     private let client: HomeAssistantClient?
     private var entities: [HAEntity] = []
+    /// Home Assistant's view of the user's entities: hidden flags and area names; nil when unreachable.
+    private var registry: HomeAssistantClient.Registry?
     private var store: HAStore
     private var loadError: String?
     private var isLoading = false
@@ -112,7 +114,9 @@ actor HAEntitiesCommand: Command {
         isLoading = true
         host.render(list())
         do {
-            entities = try await client.visibleStates()
+            let all = try await client.states()
+            registry = await client.registry()
+            entities = HomeAssistantClient.visible(all, registry: registry)
             store = HAStoreFile.load(start.dataFolder)
             loadError = nil
         } catch {
@@ -191,9 +195,27 @@ actor HAEntitiesCommand: Command {
             .sorted { store.displayName($0).localizedCaseInsensitiveCompare(store.displayName($1)) == .orderedAscending }
     }
 
+    /// Raycast shows favorites above the rest only in the plain entity lists.
+    private var showsFavorites: Bool {
+        screen.flavor == .standard || screen.flavor == .custom || screen.flavor == .widget
+    }
+
     private func list() -> ExtensionUI {
         let visible = visibleEntities
-        let items = visible.map(item(for:))
+        var sections: [ExtensionUI.List.Section] = []
+        if showsFavorites {
+            let favorites = visible.filter { store.favorites.contains($0.entityID) }
+            if !favorites.isEmpty {
+                sections.append(
+                    .init(title: "Favorites", subtitle: "\(favorites.count)", items: favorites.map(item(for:))))
+            }
+            let others = visible.filter { !store.favorites.contains($0.entityID) }
+            if !others.isEmpty {
+                sections.append(.init(title: screen.title, subtitle: "\(others.count)", items: others.map(item(for:))))
+            }
+        } else if !visible.isEmpty {
+            sections.append(.init(title: screen.title, subtitle: "\(visible.count)", items: visible.map(item(for:))))
+        }
         let empty: ExtensionUI.EmptyState? =
             if isLoading {
                 .init(kind: .noData, title: "Loading \(screen.title)…")
@@ -216,50 +238,110 @@ actor HAEntitiesCommand: Command {
             }
         return ExtensionUI.list(
             .init(
-                sections: items.isEmpty ? [] : [.init(title: screen.title, subtitle: "\(items.count)", items: items)],
-                isLoading: isLoading, searchPlaceholder: "Filter \(screen.title.lowercased())",
-                emptyState: empty))
+                sections: sections, isLoading: isLoading,
+                searchPlaceholder: "Filter \(screen.title.lowercased())", emptyState: empty))
     }
 
+    /// SF Symbols standing in for the Raycast extension's icon set; on-state is yellow, off blue or plain.
     private func image(for entity: HAEntity) -> ExtensionUI.Image {
+        let unavailable = entity.state == "unavailable" || entity.state == "unknown"
         let symbol: String
+        let tint: ExtensionUI.Color?
         switch entity.domain {
-        case "light": symbol = entity.isOn ? "lightbulb.fill" : "lightbulb"
-        case "switch", "input_boolean": symbol = entity.isOn ? "togglepower" : "switch"
-        case "fan": symbol = "fanblades"
-        case "cover": symbol = entity.state == "open" ? "blinds.horizontal.open" : "blinds.horizontal.closed"
-        case "camera": symbol = "camera"
-        case "climate": symbol = "thermometer.medium"
-        case "media_player": symbol = "play.tv"
-        case "scene": symbol = "sparkles"
-        case "script": symbol = "scroll"
-        case "automation": symbol = "gearshape.2"
-        case "sensor": symbol = entity.deviceClass == "battery" ? "battery.75" : "sensor"
-        case "binary_sensor": symbol = "dot.radiowaves.left.and.right"
-        case "person": symbol = "person"
-        case "vacuum": symbol = "vacuum"
-        case "weather": symbol = "cloud.sun"
-        case "calendar": symbol = "calendar"
-        case "zone": symbol = "mappin.and.ellipse"
-        case "update": symbol = "arrow.triangle.2.circlepath"
-        case "button": symbol = "button.programmable"
-        case "lock": symbol = entity.state == "locked" ? "lock.fill" : "lock.open"
-        default: symbol = "house"
+        case "light":
+            symbol = entity.isGroup ? "lightbulb.2.fill" : "lightbulb.fill"
+            tint = unavailable ? .secondary : (entity.isOn ? .yellow : .blue)
+        case "switch", "input_boolean":
+            symbol = "switch.2"
+            tint = unavailable ? .secondary : (entity.isOn ? .yellow : nil)
+        case "fan":
+            symbol = "fanblades"
+            tint = unavailable ? .secondary : (entity.isOn ? .yellow : nil)
+        case "cover":
+            symbol = entity.state == "open" || entity.state == "opening"
+                ? "blinds.horizontal.open" : "blinds.horizontal.closed"
+            tint = unavailable ? .secondary : .blue
+        case "camera":
+            symbol = "camera"
+            tint = nil
+        case "climate", "water_heater":
+            symbol = "thermometer.medium"
+            tint = .blue
+        case "media_player":
+            symbol = "play.tv"
+            tint = nil
+        case "scene":
+            symbol = "paintpalette"
+            tint = nil
+        case "script":
+            symbol = "play"
+            tint = entity.isOn ? .yellow : nil
+        case "automation":
+            symbol = "gearshape.2"
+            tint = nil
+        case "sensor":
+            switch entity.deviceClass {
+            case "battery": symbol = "battery.75"
+            case "temperature": symbol = "thermometer"
+            case "humidity": symbol = "humidity.fill"
+            case "power", "energy": symbol = "bolt"
+            default: symbol = "sensor"
+            }
+            tint = nil
+        case "binary_sensor":
+            switch entity.deviceClass {
+            case "motion": symbol = entity.isOn ? "figure.walk" : "figure.stand"
+            case "plug": symbol = "bolt"
+            default: symbol = "dot.radiowaves.left.and.right"
+            }
+            tint = unavailable ? .secondary : (entity.isOn ? .yellow : nil)
+        case "person":
+            symbol = "person.crop.circle"
+            tint = nil
+        case "vacuum":
+            symbol = "wind"
+            tint = entity.state == "cleaning" ? .yellow : nil
+        case "weather":
+            symbol = "cloud.sun"
+            tint = nil
+        case "calendar":
+            symbol = "calendar"
+            tint = nil
+        case "zone":
+            symbol = "mappin.and.ellipse"
+            tint = nil
+        case "update":
+            symbol = "shippingbox"
+            tint = entity.isOn ? .yellow : nil
+        case "button", "input_button":
+            symbol = "button.programmable"
+            tint = nil
+        case "lock":
+            symbol = entity.state == "locked" ? "lock.fill" : "lock.open"
+            tint = nil
+        case "timer":
+            symbol = "timer"
+            tint = entity.isOn ? .yellow : nil
+        default:
+            symbol = "house"
+            tint = nil
         }
-        return .symbol(symbol, tint: entity.isOn ? .orange : .secondary)
+        return .symbol(symbol, tint: tint)
     }
 
     private func item(for entity: HAEntity) -> ExtensionUI.List.Item {
-        let name = store.displayName(entity)
-        let subtitle: String
-        if showsEntityID || screen.flavor == .settings || screen.flavor == .attributes {
-            subtitle = "\(entity.entityID) · \(entity.stateText)"
-        } else {
-            subtitle = entity.stateText
+        var accessories: [ExtensionUI.List.Accessory] = []
+        if showsFavorites && store.favorites.contains(entity.entityID) {
+            accessories.append(.icon(.symbol("star.fill", tint: .yellow), tooltip: "Favorite"))
         }
-        var accessories: [ExtensionUI.List.Accessory] = [
-            .tag(entity.stateText, color: entity.isOn ? .green : .secondary)
-        ]
+        if entity.domain == "cover", case .number(let position)? = entity.attributes["current_position"] {
+            accessories.append(.text("\(Int(position))%"))
+        } else if entity.domain == "climate",
+            case .number(let temperature)? = entity.attributes["current_temperature"]
+        {
+            accessories.append(.text("\(Int(temperature))°"))
+        }
+        accessories.append(.text(Self.stateValue(entity)))
         if screen.flavor == .settings, store.hidden.contains(entity.entityID) {
             accessories.append(.tag("Hidden", color: .orange))
         }
@@ -267,9 +349,58 @@ actor HAEntitiesCommand: Command {
             accessories.append(.tag("Widget", color: .blue))
         }
         return ExtensionUI.List.Item(
-            id: entity.entityID, title: name, subtitle: subtitle, image: image(for: entity),
-            accessories: accessories, keywords: [entity.entityID],
+            id: entity.entityID, title: store.displayName(entity), subtitle: subtitle(for: entity),
+            image: image(for: entity), accessories: accessories, keywords: [entity.entityID],
             actions: actions(for: entity))
+    }
+
+    /// Raycast: entity ID (when wanted), area, and for groups their size; the state lives in the accessory.
+    private func subtitle(for entity: HAEntity) -> String? {
+        var parts: [String] = []
+        if showsEntityID || screen.flavor == .settings || screen.flavor == .attributes {
+            parts.append(entity.entityID)
+        }
+        if let area = registry?.areaName(entity.entityID) { parts.append(area) }
+        if entity.isGroup { parts.append("Group of \(entity.groupMembers.count)") }
+        if entity.domain == "media_player" {
+            let media = ["media_title", "media_artist"]
+                .compactMap { entity.attributes[$0]?.stringValue }
+                .filter { !$0.isEmpty }
+            if !media.isEmpty { parts.append(media.joined(separator: " — ")) }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " | ")
+    }
+
+    /// Raycast's trailing accessory: the value that matters for the domain, else the raw state.
+    static func stateValue(_ entity: HAEntity) -> String {
+        if entity.domain == "light", entity.isOn,
+            case .number(let brightness)? = entity.attributes["brightness"], brightness > 0
+        {
+            return "\(Int((brightness / 255 * 100).rounded()))%"
+        }
+        if entity.domain == "fan", case .number(let percentage)? = entity.attributes["percentage"] {
+            return "\(Int(percentage))%"
+        }
+        if entity.domain == "sensor" { return entity.stateText }
+        if entity.domain == "media_player", case .number(let volume)? = entity.attributes["volume_level"] {
+            return "\(Int((volume * 100).rounded()))% · \(entity.state)"
+        }
+        if entity.domain == "binary_sensor" {
+            switch entity.deviceClass {
+            case "problem": return entity.isOn ? "Detected" : "OK"
+            case "motion": return entity.isOn ? "Detected" : "Normal"
+            case "plug": return entity.isOn ? "Plugged" : "Unplugged"
+            case "update": return entity.isOn ? "Update Available" : "Up To Date"
+            case "door", "window", "opening": return entity.isOn ? "Open" : "Closed"
+            default: break
+            }
+        }
+        if entity.domain == "update", entity.isOn,
+            let latest = entity.attributes["latest_version"]?.stringValue
+        {
+            return entity.attributes["installed_version"]?.stringValue.map { "\($0) → \(latest)" } ?? latest
+        }
+        return entity.stateText
     }
 
     private var showsEntityID: Bool {
@@ -309,8 +440,7 @@ actor HAEntitiesCommand: Command {
                     shortcut: .init(key: "return", modifiers: [])))
         }
         if screen.flavor == .climate {
-            actions.append(
-                .init(id: "svc:climate:turn_on:\(id)", title: "Turn On", image: .symbol("power")))
+            actions.append(.init(id: "svc:climate:turn_on:\(id)", title: "Turn On", image: .symbol("power")))
             actions.append(
                 .init(id: "svc:climate:turn_off:\(id)", title: "Turn Off", image: .symbol("poweroff")))
             for mode in ["heat", "cool", "auto", "off"] {
@@ -320,43 +450,105 @@ actor HAEntitiesCommand: Command {
                         image: .symbol("thermometer.medium")))
             }
         }
-        if screen.flavor == .standard || screen.flavor == .custom || screen.flavor == .widget {
-            if let primary = entity.primaryService {
-                actions.insert(
-                    .init(
-                        id: "svc:\(primary.domain):\(primary.service):\(id)",
-                        title: title(for: primary.service), image: .symbol("power"),
-                        shortcut: .init(key: "return", modifiers: [])),
-                    at: 0)
-            }
-            if let powerDomain = entity.powerDomain {
-                actions.append(
-                    .init(id: "svc:\(powerDomain):turn_on:\(id)", title: "Turn On", image: .symbol("sun.max")))
-                actions.append(
-                    .init(id: "svc:\(powerDomain):turn_off:\(id)", title: "Turn Off", image: .symbol("moon")))
-            }
-            switch entity.domain {
-            case "cover":
-                actions.append(.init(id: "svc:cover:open_cover:\(id)", title: "Open Cover", image: .symbol("arrow.up")))
-                actions.append(.init(id: "svc:cover:close_cover:\(id)", title: "Close Cover", image: .symbol("arrow.down")))
-                actions.append(.init(id: "svc:cover:stop_cover:\(id)", title: "Stop Cover", image: .symbol("stop")))
-            case "media_player":
-                actions.append(.init(id: "svc:media_player:media_next_track:\(id)", title: "Next Track", image: .symbol("forward")))
-                actions.append(.init(id: "svc:media_player:media_previous_track:\(id)", title: "Previous Track", image: .symbol("backward")))
-                actions.append(.init(id: "svc:media_player:turn_off:\(id)", title: "Turn Off", image: .symbol("poweroff")))
-            case "vacuum":
-                actions.append(.init(id: "svc:vacuum:return_to_base:\(id)", title: "Return to Dock", image: .symbol("house")))
-                actions.append(.init(id: "svc:vacuum:stop:\(id)", title: "Stop Vacuum", image: .symbol("stop")))
-            default:
-                break
-            }
-        }
-        if screen.flavor != .attributes {
+        switch screen.flavor {
+        case .standard, .custom, .widget:
+            actions += controls(for: entity)
             actions.append(
-                .init(id: "attrs:\(id)", title: "Show Attributes", image: .symbol("list.bullet")))
+                .section(
+                    "Customization", actions: [
+                        .init(
+                            id: "favorite:\(id)",
+                            title: store.favorites.contains(id) ? "Remove from Favorites" : "Add to Favorites",
+                            image: .symbol("star")),
+                        .init(id: "rename:\(id)", title: "Rename Entity", image: .symbol("pencil")),
+                        .init(id: "hide:\(id)", title: "Hide Entity", image: .symbol("eye.slash")),
+                    ]))
+            actions.append(
+                .section(
+                    "Attributes", actions: [
+                        .init(
+                            id: "attrs:\(id)", title: "Show Attributes", image: .symbol("list.bullet"),
+                            shortcut: .init(key: "a", modifiers: [.command, .shift]))
+                    ]))
+            actions.append(
+                .section(
+                    "Values", actions: [
+                        .init(
+                            id: "copy:\(id)", title: "Copy Entity ID", image: .symbol("doc.on.doc"),
+                            shortcut: .init(key: "e", modifiers: [.command, .shift])),
+                        .init(
+                            id: "copy-state:\(id)", title: "Copy State Value", image: .symbol("doc.on.doc"),
+                            shortcut: .init(key: "v", modifiers: [.command, .shift])),
+                    ]))
+            actions.append(.init(id: "open:\(id)", title: "Open in Home Assistant", image: .symbol("safari")))
+        case .settings, .attributes, .climate:
+            if screen.flavor == .settings {
+                actions.append(
+                    .init(id: "attrs:\(id)", title: "Show Attributes", image: .symbol("list.bullet")))
+            }
+            actions.append(
+                .init(id: "copy-state:\(id)", title: "Copy State Value", image: .symbol("doc.on.doc")))
+            actions.append(.init(id: "open:\(id)", title: "Open in Home Assistant", image: .symbol("safari")))
+            actions.append(.init(id: "copy:\(id)", title: "Copy Entity ID", image: .symbol("doc.on.doc")))
         }
-        actions.append(.init(id: "open:\(id)", title: "Open in Home Assistant", image: .symbol("safari")))
-        actions.append(.init(id: "copy:\(id)", title: "Copy Entity ID", image: .symbol("doc.on.doc")))
+        return actions
+    }
+
+    /// The domain's own services, as the Raycast "Controls" section: Toggle ↵, Turn On ⌘O, Turn Off ⌘F.
+    private func controls(for entity: HAEntity) -> [ExtensionUI.Action] {
+        let id = entity.entityID
+        var actions: [ExtensionUI.Action] = []
+        if let primary = entity.primaryService {
+            actions.append(
+                .init(
+                    id: "svc:\(primary.domain):\(primary.service):\(id)", title: title(for: primary.service),
+                    image: .symbol(primary.service == "toggle" ? "arrow.triangle.2.circlepath" : "power"),
+                    shortcut: .init(key: "return", modifiers: [])))
+        }
+        if let powerDomain = entity.powerDomain {
+            actions.append(
+                .init(
+                    id: "svc:\(powerDomain):turn_on:\(id)", title: "Turn On", image: .symbol("power"),
+                    shortcut: .init(key: "o", modifiers: [.command])))
+            actions.append(
+                .init(
+                    id: "svc:\(powerDomain):turn_off:\(id)", title: "Turn Off", image: .symbol("poweroff"),
+                    shortcut: .init(key: "f", modifiers: [.command])))
+        }
+        switch entity.domain {
+        case "cover":
+            actions.append(
+                .init(
+                    id: "svc:cover:open_cover:\(id)", title: "Open Cover", image: .symbol("arrow.up"),
+                    shortcut: .init(key: "o", modifiers: [.command])))
+            actions.append(
+                .init(
+                    id: "svc:cover:close_cover:\(id)", title: "Close Cover", image: .symbol("arrow.down"),
+                    shortcut: .init(key: "f", modifiers: [.command])))
+            actions.append(
+                .init(
+                    id: "svc:cover:stop_cover:\(id)", title: "Stop Cover", image: .symbol("stop"),
+                    shortcut: .init(key: "s", modifiers: [.command])))
+        case "media_player":
+            actions.append(
+                .init(
+                    id: "svc:media_player:media_next_track:\(id)", title: "Next Track",
+                    image: .symbol("forward"), shortcut: .init(key: "n", modifiers: [.command])))
+            actions.append(
+                .init(
+                    id: "svc:media_player:media_previous_track:\(id)", title: "Previous Track",
+                    image: .symbol("backward"), shortcut: .init(key: "p", modifiers: [.command])))
+            actions.append(
+                .init(
+                    id: "svc:media_player:turn_off:\(id)", title: "Turn Off", image: .symbol("poweroff"),
+                    shortcut: .init(key: "f", modifiers: [.command])))
+        case "vacuum":
+            actions.append(
+                .init(id: "svc:vacuum:return_to_base:\(id)", title: "Return to Dock", image: .symbol("house")))
+            actions.append(.init(id: "svc:vacuum:stop:\(id)", title: "Stop Vacuum", image: .symbol("stop")))
+        default:
+            break
+        }
         return actions
     }
 
@@ -365,8 +557,8 @@ actor HAEntitiesCommand: Command {
         case "toggle": "Toggle"
         case "turn_on": "Turn On"
         case "turn_off": "Turn Off"
-        case "open_cover": "Open Cover"
-        case "close_cover": "Close Cover"
+        case "open_cover": "Open"
+        case "close_cover": "Close"
         case "press": "Press"
         case "media_play_pause": "Play / Pause"
         case "lock", "unlock": "Lock"
@@ -410,6 +602,19 @@ actor HAEntitiesCommand: Command {
         guard parts.count >= 2 else { return }
         do {
             switch parts[0] {
+            case "favorite":
+                if store.favorites.contains(parts[1]) {
+                    store.favorites.removeAll { $0 == parts[1] }
+                } else {
+                    store.favorites.append(parts[1])
+                }
+                HAStoreFile.save(store, in: start.dataFolder)
+                host.render(list())
+            case "copy-state":
+                guard let entity = entities.first(where: { $0.entityID == parts[1] }) else { return }
+                let value = Self.stateValue(entity)
+                _ = try await host.request(.copy(text: value))
+                await host.showHUD("Copied \(value)")
             case "hide":
                 if !store.hidden.contains(parts[1]) { store.hidden.append(parts[1]) }
                 HAStoreFile.save(store, in: start.dataFolder)

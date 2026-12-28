@@ -87,24 +87,73 @@ extension HAScreen.Filter {
         HAEntity(entityID: "light.visible", state: "on", attributes: [:], lastChanged: nil),
         HAEntity(entityID: "light.hidden", state: "on", attributes: [:], lastChanged: nil),
         HAEntity(entityID: "light.disabled", state: "unavailable", attributes: [:], lastChanged: nil),
+        HAEntity(
+            entityID: "light.room", state: "on",
+            attributes: ["entity_id": .array([.string("light.visible"), .string("light.hidden")])], lastChanged: nil),
     ]
 
-    private let registry = Data(
-        """
-        [
-          {"entity_id": "light.visible", "hidden_by": null, "disabled_by": null},
-          {"entity_id": "light.hidden", "hidden_by": "user", "disabled_by": null},
-          {"entity_id": "light.disabled", "hidden_by": null, "disabled_by": "integration"}
-        ]
-        """.utf8)
+    private let registry = HomeAssistantClient.Registry(
+        entries: [
+            .init(entityID: "light.visible", hiddenBy: nil, disabledBy: nil, areaID: "kitchen"),
+            .init(entityID: "light.hidden", hiddenBy: "user", disabledBy: nil, areaID: nil),
+            .init(entityID: "light.disabled", hiddenBy: nil, disabledBy: "integration", areaID: nil),
+            .init(entityID: "light.room", hiddenBy: nil, disabledBy: nil, areaID: nil),
+        ],
+        areas: ["kitchen": "Dapur"])
 
     @Test func keepsOnlyUserVisibleEntities() {
         let visible = HomeAssistantClient.visible(states, registry: registry)
-        #expect(visible.map(\.entityID) == ["light.visible"])
+        #expect(visible.map(\.entityID) == ["light.visible", "light.room"])
     }
 
     @Test func keepsEverythingWhenRegistryIsUnavailable() {
-        #expect(HomeAssistantClient.visible(states, registry: nil).count == 3)
-        #expect(HomeAssistantClient.visible(states, registry: Data("nope".utf8)).count == 3)
+        #expect(HomeAssistantClient.visible(states, registry: nil).count == 4)
+    }
+
+    @Test func readsAreaNameAndGroupMembers() {
+        #expect(registry.areaName("light.visible") == "Dapur")
+        #expect(registry.areaName("light.room") == nil)
+        #expect(states[3].isGroup)
+        #expect(states[3].groupMembers == ["light.visible", "light.hidden"])
+        #expect(!states[0].isGroup)
+    }
+
+    @Test func trailingValueFollowsTheDomain() {
+        #expect(HAEntitiesCommand.stateValue(states[0]) == "on")
+        let dim = HAEntity(
+            entityID: "light.dim", state: "on", attributes: ["brightness": .number(128)], lastChanged: nil)
+        #expect(HAEntitiesCommand.stateValue(dim) == "50%")
+        let fan = HAEntity(
+            entityID: "fan.desk", state: "on", attributes: ["percentage": .number(40)], lastChanged: nil)
+        #expect(HAEntitiesCommand.stateValue(fan) == "40%")
+        let temp = HAEntity(
+            entityID: "sensor.temp", state: "23.5", attributes: ["unit_of_measurement": .string("°C")],
+            lastChanged: nil)
+        #expect(HAEntitiesCommand.stateValue(temp) == "23.5 °C")
+        let door = HAEntity(
+            entityID: "binary_sensor.door", state: "on", attributes: ["device_class": .string("door")],
+            lastChanged: nil)
+        #expect(HAEntitiesCommand.stateValue(door) == "Open")
+    }
+
+    @Test func storeGainsFavoritesWithoutLosingOlderData() throws {
+        let old = Data(#"{"hidden":["light.x"],"names":{"light.y":"Dapur"}}"#.utf8)
+        var store = try JSONDecoder().decode(HAStore.self, from: old)
+        #expect(store.hidden == ["light.x"])
+        #expect(store.names == ["light.y": "Dapur"])
+        #expect(store.favorites.isEmpty)
+        store.favorites.append("light.y")
+        let roundTrip = try JSONDecoder().decode(HAStore.self, from: JSONEncoder().encode(store))
+        #expect(roundTrip.favorites == ["light.y"])
+    }
+
+    @Test func websocketReplyDecodes() {
+        let json: [String: JSONValue] = [
+            "id": .number(1), "type": .string("result"), "success": .bool(true), "result": .array([]),
+        ]
+        let reply = HAAWebSocket.Response(json)
+        #expect(reply.id == 1)
+        #expect(reply.success == true)
+        #expect(reply.result?.decode(as: [HomeAssistantClient.RegistryEntry].self)?.isEmpty == true)
     }
 }

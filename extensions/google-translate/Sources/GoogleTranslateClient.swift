@@ -5,6 +5,8 @@ struct TranslationResult: Sendable, Equatable {
     let text: String
     let detected: String?
     let target: String
+    /// Google's romanisation of the translation (Japanese, Chinese, …), when it sends one.
+    var pronunciation: String? = nil
 }
 
 enum GoogleTranslateError: LocalizedError {
@@ -57,8 +59,9 @@ enum GoogleTranslate {
         return text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
     }
 
-    /// Splits the `[[["translated", ...], ...], null, "en", ...]` answer.
-    static func parse(_ data: Data) throws -> (text: String, detected: String?) {
+    /// Splits the `[[["translated", ...], ...], null, "en", ...]` answer; the pronunciation sits in the
+    /// second sentence's spare slots (raw[0][1][2] or [3]), as Raycast reads it.
+    static func parse(_ data: Data) throws -> (text: String, detected: String?, pronunciation: String?) {
         guard let raw = try? JSONSerialization.jsonObject(with: data) as? [Any],
             let sentences = raw.first as? [Any]
         else { throw GoogleTranslateError.unreadable }
@@ -76,7 +79,16 @@ enum GoogleTranslate {
         {
             detected = code
         }
-        return (text, detected)
+        var pronunciation: String?
+        if sentences.count > 1, let parts = sentences[1] as? [Any] {
+            for index in [2, 3] where parts.indices.contains(index) {
+                if let candidate = parts[index] as? String, !candidate.isEmpty {
+                    pronunciation = candidate
+                    break
+                }
+            }
+        }
+        return (text, detected, pronunciation)
     }
 
     static func translate(
@@ -96,7 +108,8 @@ enum GoogleTranslate {
             throw GoogleTranslateError.http(http.statusCode)
         }
         let parsed = try parse(data)
-        return TranslationResult(text: parsed.text, detected: parsed.detected, target: to)
+        return TranslationResult(
+            text: parsed.text, detected: parsed.detected, target: to, pronunciation: parsed.pronunciation)
     }
 
     static func proxyConfiguration(_ text: String) -> [String: Any]? {

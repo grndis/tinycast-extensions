@@ -20,6 +20,22 @@ enum HAError: LocalizedError {
     }
 }
 
+actor HARegistryCache {
+    static let shared = HARegistryCache()
+    private var values: [String: HomeAssistantClient.Registry] = [:]
+
+    func get(_ key: String) -> HomeAssistantClient.Registry? { values[key] }
+    func set(_ registry: HomeAssistantClient.Registry, key: String) { values[key] = registry }
+}
+
+extension JSONValue {
+    /// Decodes a nested value as `T` through its own encoding.
+    func decode<T: Decodable>(as type: T.Type) -> T? {
+        guard let data = try? JSONEncoder().encode(self) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+}
+
 struct HAConfig: Sendable {
     let baseURLs: [URL]
     let token: String
@@ -150,6 +166,36 @@ final class HomeAssistantClient: @unchecked Sendable {
         throw lastError ?? HAError.unreadable
     }
 
+    /// One entity registry entry; only the fields the lists need.
+    struct RegistryEntry: Decodable, Sendable {
+        let entityID: String
+        let hiddenBy: String?
+        let disabledBy: String?
+        let areaID: String?
+
+        enum CodingKeys: String, CodingKey {
+            case entityID = "entity_id"
+            case hiddenBy = "hidden_by"
+            case disabledBy = "disabled_by"
+            case areaID = "area_id"
+        }
+    }
+
+    /// What the user set in Home Assistant: which entities are hidden or disabled, and each area's name.
+    struct Registry: Sendable {
+        let entries: [RegistryEntry]
+        let areas: [String: String]
+
+        func entry(_ entityID: String) -> RegistryEntry? { entries.first { $0.entityID == entityID } }
+
+        func areaName(_ entityID: String) -> String? { entry(entityID)?.areaID.flatMap { areas[$0] } }
+
+        func isVisible(_ entityID: String) -> Bool {
+            guard let entry = entry(entityID) else { return true }
+            return entry.hiddenBy == nil && entry.disabledBy == nil
+        }
+    }
+
     func states() async throws -> [HAEntity] {
         let data = try await request(path: "/api/states")
         do {
@@ -159,34 +205,45 @@ final class HomeAssistantClient: @unchecked Sendable {
         }
     }
 
-    private struct RegistryEntry: Decodable {
-        let entityID: String
-        let hiddenBy: String?
-        let disabledBy: String?
-
-        enum CodingKeys: String, CodingKey {
-            case entityID = "entity_id"
-            case hiddenBy = "hidden_by"
-            case disabledBy = "disabled_by"
-        }
-    }
-
-    /// Raycast keeps only entities the user has not hidden or disabled in Home Assistant
-    /// (`config/entity_registry/list` → `hidden_by` / `disabled_by`). When the registry cannot be
-    /// read every state stays visible.
+    /// Raycast lists only the entities the user has not hidden or disabled in Home Assistant. The registry
+    /// is read once per command run over the WebSocket API; without it every state stays visible.
     func visibleStates() async throws -> [HAEntity] {
-        Self.visible(try await states(), registry: try? await request(path: "/api/config/entity_registry/list"))
+        Self.visible(try await states(), registry: await registry())
     }
 
-    static func visible(_ states: [HAEntity], registry: Data?) -> [HAEntity] {
-        guard let registry, let entries = try? JSONDecoder().decode([RegistryEntry].self, from: registry) else {
-            return states
-        }
-        let hidden = Set(
-            entries.filter { $0.hiddenBy != nil || $0.disabledBy != nil }.map(\.entityID))
-        return states.filter { !hidden.contains($0.entityID) }
+    func registry() async -> Registry? {
+        let key = config.baseURLs.map(\.absoluteString).joined(separator: "|")
+        if let cached = await HARegistryCache.shared.get(key) { return cached }
+        guard let base = config.baseURLs.first, !config.token.isEmpty,
+            var components = URLComponents(url: base, resolvingAgainstBaseURL: false)
+        else { return nil }
+        components.scheme = base.scheme == "https" ? "wss" : "ws"
+        components.path = "/api/websocket"
+        components.query = nil
+        components.fragment = nil
+        guard let url = components.url,
+            let results = await HAAWebSocket.run(
+                session: session, url: url, token: config.token,
+                commands: ["config/entity_registry/list", "config/area_registry/list"]),
+            results.count == 2,
+            let entries = results[0].decode(as: [RegistryEntry].self),
+            let areas = results[1].decode(as: [AreaEntry].self)
+        else { return nil }
+        let registry = Registry(
+            entries: entries, areas: Dictionary(areas.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }))
+        await HARegistryCache.shared.set(registry, key: key)
+        return registry
     }
 
+    private struct AreaEntry: Decodable, Sendable {
+        let id: String
+        let name: String
+    }
+
+    static func visible(_ states: [HAEntity], registry: Registry?) -> [HAEntity] {
+        guard let registry else { return states }
+        return states.filter { registry.isVisible($0.entityID) }
+    }
 
     func callService(_ service: String, entityID: String? = nil, data: [String: Any] = [:]) async throws {
         let parts = service.split(separator: ".", maxSplits: 1).map(String.init)
@@ -244,6 +301,22 @@ struct HAStore: Codable, Sendable, Equatable {
     var names: [String: String] = [:]
     var customEntities: [String] = []
     var widgetEntities: [String] = []
+    var favorites: [String] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case hidden, names, customEntities, widgetEntities, favorites
+    }
+
+    init() {}
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hidden = try container.decodeIfPresent([String].self, forKey: .hidden) ?? []
+        names = try container.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
+        customEntities = try container.decodeIfPresent([String].self, forKey: .customEntities) ?? []
+        widgetEntities = try container.decodeIfPresent([String].self, forKey: .widgetEntities) ?? []
+        favorites = try container.decodeIfPresent([String].self, forKey: .favorites) ?? []
+    }
 
     func displayName(_ entity: HAEntity) -> String {
         names[entity.entityID] ?? entity.friendlyName

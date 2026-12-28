@@ -11,6 +11,8 @@ actor RecentCapturesCommand: Command {
     private var loaded = false
     private var refreshTask: Task<Void, Never>?
     private var staged: Set<String> = []
+    /// Dropdown filter: all captures, or only annotated ones (Raycast's "All Captures" / "Annotated").
+    private var showAnnotatedOnly = false
 
     init(start: ExtensionWire.Start) {
         self.start = start
@@ -22,7 +24,7 @@ actor RecentCapturesCommand: Command {
             loaded = true
             startRefresh(host)
         } else {
-            host.render(list())
+            host.render(grid())
         }
     }
 
@@ -40,7 +42,7 @@ actor RecentCapturesCommand: Command {
     private func refreshIfChanged(_ host: Host) async {
         guard let fresh = try? MacshotHistory.load(), fresh != captures else { return }
         captures = fresh
-        host.render(list())
+        host.render(grid())
     }
 
     private func reload(_ host: Host) async {
@@ -53,7 +55,7 @@ actor RecentCapturesCommand: Command {
         } catch {
             errorMessage = explain(error)
         }
-        host.render(list())
+        host.render(grid())
     }
 
     /// Copies a capture's thumbnail into the data folder so the list can show it.
@@ -71,60 +73,85 @@ actor RecentCapturesCommand: Command {
         return "Previews/\(capture.id).png"
     }
 
-    private func list() -> ExtensionUI {
-        let items = captures.prefix(100).compactMap { capture -> ExtensionUI.List.Item? in
-            let preview = previewPath(for: capture)
-            var actions: [ExtensionUI.Action] = [
-                .init(
-                    id: "copy:\(capture.id)", title: "Copy Image", image: .symbol("doc.on.doc"),
-                    shortcut: .init(key: "c", modifiers: [.command])),
-                .init(
-                    id: "open:\(capture.id)", title: "Open in macshot",
-                    image: .symbol("arrow.up.forward.app")),
-                .init(
-                    id: "reveal:\(capture.id)", title: "Reveal in Finder",
-                    image: .symbol("folder")),
-            ]
-            if capture.hasAnnotations {
-                actions.append(
-                    .init(
-                        id: "edit:\(capture.id)", title: "Edit in macshot",
-                        image: .symbol("pencil")))
-            }
-            let size = capture.width > 0 && capture.height > 0
-                ? "\(capture.width) × \(capture.height)" : nil
-            return ExtensionUI.List.Item(
-                id: capture.id, title: "Capture \(Self.dateText(capture.takenAt))",
-                subtitle: size, image: preview.map { ExtensionUI.Image(.dataFile($0), revision: 1) },
-                accessories: capture.hasAnnotations ? [.tag("Annotated", color: .orange)] : nil,
-                keywords: [capture.id], actions: actions)
+    /// Raycast's Recent Captures is a grid of thumbnails grouped by day, four to a row.
+    private func grid() -> ExtensionUI {
+        let wanted = showAnnotatedOnly ? captures.filter(\.hasAnnotations) : captures
+        var days: [Date] = []
+        var grouped: [Date: [MacshotCapture]] = [:]
+        let calendar = Calendar.current
+        for capture in wanted {
+            let day = calendar.startOfDay(for: capture.date)
+            if grouped[day] == nil { days.append(day) }
+            grouped[day, default: []].append(capture)
         }
-        let empty: ExtensionUI.EmptyState? =
-            if permissionDenied {
-                .init(
-                    kind: .permissionDenied, title: "Tinycast can't read macshot's history",
-                    message: "Give Tinycast Full Disk Access in System Settings, then restart it.",
-                    action: .init(
-                        id: "permission", title: "Open Full Disk Access Settings",
-                        image: .symbol("lock")))
-            } else if let errorMessage {
-                .init(
-                    kind: .failure, title: "Couldn't read macshot's history", message: errorMessage,
-                    action: .init(id: "reload", title: "Try Again", image: .symbol("arrow.clockwise")))
-            } else if captures.isEmpty {
-                .init(
-                    kind: .noData, title: "No captures in macshot's history",
-                    message: "Take a capture with macshot, then come back.")
-            } else {
-                .init(kind: .noMatches, title: "No matching captures")
-            }
-        return ExtensionUI.list(
+        let sections = days.map { day in
+            ExtensionUI.Grid.Section(title: Self.dayText(day), items: (grouped[day] ?? []).map(gridItem(for:)))
+        }
+        let empty: ExtensionUI.EmptyState?
+        if permissionDenied {
+            empty = .init(
+                kind: .permissionDenied, title: "Tinycast can't read macshot's history",
+                message: "Give Tinycast Full Disk Access in System Settings, then restart it.",
+                action: .init(
+                    id: "permission", title: "Open Full Disk Access Settings",
+                    image: .symbol("lock")))
+        } else if let errorMessage {
+            empty = .init(
+                kind: .failure, title: "Couldn't read macshot's history", message: errorMessage,
+                action: .init(id: "reload", title: "Try Again", image: .symbol("arrow.clockwise")))
+        } else if captures.isEmpty {
+            empty = .init(
+                kind: .noData, title: "No captures in macshot's history",
+                message: "Take a capture with macshot, then come back.")
+        } else {
+            empty = .init(kind: .noMatches, title: "No captures found")
+        }
+        return ExtensionUI.grid(
             .init(
-                sections: items.isEmpty ? [] : [.init(items: Array(items))], handlesSearch: true,
-                searchPlaceholder: "Search recent captures", emptyState: empty))
+                sections: sections, columns: 4, searchPlaceholder: "Search by date or size",
+                filter: .init(
+                    title: "Filter Captures",
+                    options: [
+                        ExtensionUI.Filter.Option(id: "all", title: "All Captures"),
+                        ExtensionUI.Filter.Option(id: "annotated", title: "Annotated"),
+                    ]),
+                emptyState: empty,
+                layout: .init(aspectRatio: 1.5, contentMode: .fit)))
+    }
+
+    private func gridItem(for capture: MacshotCapture) -> ExtensionUI.Grid.Item {
+        let preview = previewPath(for: capture)
+        var actions: [ExtensionUI.Action] = [
+            .init(
+                id: "copy:\(capture.id)", title: "Copy Capture", image: .symbol("doc.on.doc"),
+                shortcut: .init(key: "c", modifiers: [.command])),
+            .init(
+                id: "edit:\(capture.id)", title: "Edit in macshot", image: .symbol("pencil"),
+                shortcut: .init(key: "e", modifiers: [.command])),
+            .init(
+                id: "open:\(capture.id)", title: "Open in macshot",
+                image: .symbol("arrow.up.forward.app")),
+            .init(
+                id: "reveal:\(capture.id)", title: "Show in Finder",
+                image: .symbol("folder"), shortcut: .init(key: "f", modifiers: [.command])),
+        ]
+        let size = capture.width > 0 && capture.height > 0 ? "\(capture.width) × \(capture.height)" : nil
+        return ExtensionUI.Grid.Item(
+            id: capture.id, image: preview.map { ExtensionUI.Image(.dataFile($0), revision: 1) }
+                ?? .symbol("photo"),
+            title: Self.timeText(capture.date), subtitle: size,
+            badge: capture.hasAnnotations ? "Annotated" : nil, keywords: [capture.id],
+            actions: actions)
     }
 
     func handle(_ input: ExtensionWire.Input, on host: Host) async {
+        if case .search(_, let filterID) = input {
+            let annotated = filterID == "annotated"
+            guard annotated != showAnnotatedOnly else { return }
+            showAnnotatedOnly = annotated
+            host.render(grid())
+            return
+        }
         guard case .action(let action) = input else { return }
         if action == "reload" {
             loaded = false
@@ -160,10 +187,18 @@ actor RecentCapturesCommand: Command {
         }
     }
 
-    private static func dateText(_ date: Date) -> String {
+    /// Grid title: the time of day, as Raycast shows it.
+    private static func timeText(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.dateStyle = .medium
+        formatter.dateStyle = .none
         formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+
+    /// Section header: the day, e.g. "Monday, December 28, 2026".
+    private static func dayText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEE, MMMM d, yyyy"
         return formatter.string(from: date)
     }
 }

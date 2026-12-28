@@ -5,7 +5,7 @@ import class ExtensionKit.Host
 let host = Host.standardIO()
 await host.run { start in
     switch start.command {
-    case "index": KillProcessCommand(preferences: start.preferences)
+    case "index": KillProcessCommand(start: start)
     default: nil
     }
 }
