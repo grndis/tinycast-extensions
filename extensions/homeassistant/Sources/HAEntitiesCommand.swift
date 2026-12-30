@@ -93,6 +93,8 @@ actor HAEntitiesCommand: Command {
     private var store: HAStore
     private var loadError: String?
     private var isLoading = false
+    /// Re-reads Home Assistant after an action until its state machine catches up.
+    private var syncTask: Task<Void, Never>?
 
     init(start: ExtensionWire.Start, screen: HAScreen) {
         self.start = start
@@ -658,8 +660,11 @@ actor HAEntitiesCommand: Command {
                     return
                 }
                 try await client.callService("\(parts[1]).\(parts[2])", entityID: entityID)
-                entities = try await client.visibleStates()
+                // HA answers the call before its state machine has the new state, so show it at once and
+                // re-read until the real one agrees.
+                applyOptimistic(service: parts[2], to: entityID)
                 host.render(list())
+                scheduleSync(on: host)
             default:
                 break
             }
@@ -696,6 +701,60 @@ actor HAEntitiesCommand: Command {
             HAStoreFile.save(store, in: start.dataFolder)
             try? await host.pop()
         }
+    }
+
+    // MARK: State sync
+
+    /// Flips the row's state the way the service will, so the accessory never lags behind the lamp.
+    private func applyOptimistic(service: String, to entityID: String) {
+        guard let index = entities.firstIndex(where: { $0.entityID == entityID }),
+            let state = Self.optimisticState(service, for: entities[index])
+        else { return }
+        let entity = entities[index]
+        entities[index] = HAEntity(
+            entityID: entity.entityID, state: state, attributes: entity.attributes,
+            lastChanged: entity.lastChanged)
+    }
+
+    static func optimisticState(_ service: String, for entity: HAEntity) -> String? {
+        switch service {
+        case "toggle":
+            if entity.domain == "cover" { return entity.state == "open" ? "closed" : "open" }
+            return entity.state == "on" ? "off" : "on"
+        case "turn_on": return "on"
+        case "turn_off": return "off"
+        case "open_cover", "open": return "open"
+        case "close_cover": return "closed"
+        case "set_cover_position": return "open"
+        case "lock": return "locked"
+        case "unlock": return "unlocked"
+        case "media_play": return "playing"
+        case "media_pause": return "paused"
+        case "media_play_pause": return entity.state == "playing" ? "paused" : "playing"
+        case "start": return entity.domain == "vacuum" ? "cleaning" : "on"
+        case "return_to_base": return "returning"
+        default: return nil
+        }
+    }
+
+    /// Home Assistant's REST answer can arrive before the entity's state changed (group members, Zigbee
+    /// devices), so re-read a few times and repaint when something differs — the same revalidate Raycast
+    /// does after a call, stretched over the delay HA often needs.
+    private func scheduleSync(on host: Host) {
+        syncTask?.cancel()
+        syncTask = Task { [weak self] in
+            for delay in [600, 1200, 2500, 5000] {
+                try? await Task.sleep(for: .milliseconds(delay))
+                guard !Task.isCancelled, let self else { return }
+                await self.syncOnce(on: host)
+            }
+        }
+    }
+
+    private func syncOnce(on host: Host) async {
+        guard let client, let fresh = try? await client.visibleStates(), fresh != entities else { return }
+        entities = fresh
+        host.render(list())
     }
 
     private func openInHomeAssistant(_ entityID: String) async {

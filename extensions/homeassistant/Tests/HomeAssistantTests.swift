@@ -147,6 +147,19 @@ extension HAScreen.Filter {
         #expect(roundTrip.favorites == ["light.y"])
     }
 
+    @Test func optimisticStateFollowsTheService() {
+        let lamp = HAEntity(entityID: "light.kitchen", state: "off", attributes: [:], lastChanged: nil)
+        #expect(HAEntitiesCommand.optimisticState("toggle", for: lamp) == "on")
+        let on = HAEntity(entityID: "light.kitchen", state: "on", attributes: [:], lastChanged: nil)
+        #expect(HAEntitiesCommand.optimisticState("toggle", for: on) == "off")
+        #expect(HAEntitiesCommand.optimisticState("turn_on", for: lamp) == "on")
+        #expect(HAEntitiesCommand.optimisticState("turn_off", for: on) == "off")
+        let blind = HAEntity(entityID: "cover.blind", state: "closed", attributes: [:], lastChanged: nil)
+        #expect(HAEntitiesCommand.optimisticState("toggle", for: blind) == "open")
+        #expect(HAEntitiesCommand.optimisticState("open_cover", for: blind) == "open")
+        #expect(HAEntitiesCommand.optimisticState("set_position", for: blind) == nil)
+    }
+
     @Test func websocketReplyDecodes() {
         let json: [String: JSONValue] = [
             "id": .number(1), "type": .string("result"), "success": .bool(true), "result": .array([]),
